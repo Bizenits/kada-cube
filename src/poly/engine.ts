@@ -5,7 +5,8 @@
  */
 export type V3 = [number, number, number];
 export type M3 = [V3, V3, V3];
-export interface Face { pts: V3[]; n: V3; color: number | null }
+/** art：这一面贴哪张画（3-4 岁的魔方用） */
+export interface Face { pts: V3[]; n: V3; color: number | null; art?: string }
 /** slot：这一块占的格子，镜面魔方的块大小不一，要用格子的中心来认位置 */
 export interface Cell { faces: Face[]; c: V3; kind: string; slot?: V3 }
 export interface TurnSpec {
@@ -26,6 +27,12 @@ export const scale = (a: V3, k: number): V3 => [a[0] * k, a[1] * k, a[2] * k];
 export const norm = (a: V3): V3 => scale(a, 1 / Math.hypot(...a));
 export const mean = (ps: V3[]): V3 => scale(ps.reduce(add, [0, 0, 0]), 1 / ps.length);
 export const mulV = (m: M3, v: V3): V3 => [dot(m[0], v), dot(m[1], v), dot(m[2], v)];
+/** 从外面看某一面时，哪边是右、哪边是上 */
+export function faceAxes(n: V3): { right: V3; up: V3 } {
+  if (n[1] > 0.9) return { right: [1, 0, 0], up: [0, 0, -1] };
+  if (n[1] < -0.9) return { right: [1, 0, 0], up: [0, 0, 1] };
+  return { right: [n[2], 0, -n[0]], up: [0, 1, 0] };
+}
 export function rotation(axis: V3, deg: number): M3 {
   const [x, y, z] = norm(axis), a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), t = 1 - c;
   return [[t * x * x + c, t * x * y - s * z, t * x * z + s * y], [t * x * y + s * z, t * y * y + c, t * y * z - s * x], [t * x * z - s * y, t * y * z + s * x, t * z * z + c]];
@@ -50,6 +57,8 @@ export interface PolySpec {
   core?: number;
   /** 画面大小 */
   radius: number;
+  /** 点一下某一层就转 */
+  tap?: boolean;
 }
 
 export class Poly {

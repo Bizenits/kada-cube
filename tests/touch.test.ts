@@ -3,16 +3,16 @@ import { describe, expect, it, vi } from 'vitest';
 import { Raycaster, Vector3 } from 'three';
 import { base, mean, mulV, type V3 } from '../src/poly/engine.ts';
 import { poly, POLY_IDS } from '../src/poly/puzzles.ts';
-import { VIEWS } from '../src/courses/views.ts';
+import { VIEWS } from '../src/tutorial/views.ts';
+import { paper } from './desk.ts';
 import { PolyAct } from '../src/stage/polyact.ts';
-import { seeded } from './methods/solves.ts';
+import { dice as seeded } from './dice.ts';
 
-const gradient = { addColorStop() {} }, paper = () => ({ getContext: () => ({ createRadialGradient: () => gradient, fillRect() {} }) }) as never;
 function setup(id: string, w = 800, h = 600) {
   const el = document.createElement('div'); el.setPointerCapture = () => {};
   const stage: any = { w, h, calm: true, mode: 'poly', moving: false, ray: new Raycaster(), still() {}, flush() {}, animate: async (_ms: number, draw: (t: number) => void) => { draw(1); }, screen(p: Vector3) { const c = p.clone().project(act.scene.camera); return { x: (c.x + 1) / 2 * w, y: (1 - c.y) / 2 * h }; } };
   const act: PolyAct = new PolyAct(stage, paper), got: (string | null)[] = [];
-  act.onTurn = t => { got.push(t); }; act.load(poly(id), VIEWS[id], false, ['brick', 'bead', 'ivy'].includes(id)); act.listen(el as never);
+  act.onTurn = t => { got.push(t); }; act.load(poly(id), VIEWS[id], false, ['brick', 'bead', 'ivy'].includes(id)); act.listen(el as never); act.mode = 'turn';
   act.frame(0, { top: 0, bottom: 0, left: 0, right: 0 });
   vi.spyOn(el, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, width: w, height: h } as DOMRect);
   const fire = (type: string, x: number, y: number) => { const e: any = new Event(type); Object.assign(e, { pointerId: 1, clientX: x, clientY: y }); el.dispatchEvent(e); };

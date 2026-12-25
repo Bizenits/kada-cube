@@ -24,7 +24,9 @@ const oneFile = (): Plugin => ({
   },
 });
 
+const version = `2.0（${new Date().toISOString().slice(0, 10)}）`;
 export default defineConfig({
+  define: { __VERSION__: JSON.stringify(version) },
   base: './',
   plugins: [oneFile()],
   build: { target: 'es2020', assetsInlineLimit: 1e8, cssCodeSplit: false, modulePreload: false },

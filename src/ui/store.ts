@@ -1,57 +1,52 @@
-import type { Band } from '../courses/courses.ts';
-
-/** 只存在这台设备上的记录：过了哪几课、今天练了什么、家长的设置 */
+/** 只存在这台设备上的记录：学过哪几课、哪天该复习、考核、设置。没有账号，不上传 */
 export interface Saved {
-  /** 孩子的年龄段。第一次打开时由大人选 */
-  band: Band | null;
-  /** 过关的课：'tower'，或者 'cube3/babies' */
-  passed: string[];
-  /** 今天每一课自己做出来几次 */
-  today: { date: string; wins: Record<string, number> };
-  minutes: Partial<Record<Band, number>>;
-  sound: boolean; calm: boolean; allOpen: boolean;
-  /** 7 岁以上也给颜色加小图形 */
-  marks: boolean;
-  /** 不用“妈妈、宝宝”，换成小动物 */
-  animals: boolean;
+  /** 学过的课：第一次学完的日子、复习过几次、下次哪天复习 */
+  done: Record<string, { on: string; times: number; next: string }>;
+  /** 每一级的考核：第一次通过，和隔天再通过 */
+  exam: Record<string, { first: string; again?: string }>;
+  /** 计时：每五次的平均 */
+  times: { on: string; avg: number }[];
+  /** 上次停在哪一课 */
+  last: string | null;
+  sound: boolean; calm: boolean; marks: boolean; animals: boolean; slow: boolean;
 }
-const KEY = 'kada-cube-v1';
-export const BANDS: readonly Band[] = ['a', 'b', 'c', 'd'];
-export const AGES: Readonly<Record<Band, string>> = { a: '3-4 岁', b: '5-6 岁', c: '7-9 岁', d: '10 岁以上' };
-/** 每次玩多久可以选哪几个，0 是不限 */
-export const MINUTES: Readonly<Record<Band, readonly number[]>> = { a: [3, 4, 5], b: [5, 8, 10], c: [5, 10, 15], d: [15, 30, 0] };
-const USUAL: Readonly<Record<Band, number>> = { a: 5, b: 10, c: 15, d: 15 };
-export const localDate = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
-const FLAGS = ['sound', 'calm', 'allOpen', 'marks', 'animals'] as const;
-const fresh = (): Saved => ({ band: null, passed: [], today: { date: localDate(), wins: {} }, minutes: {}, sound: true, calm: false, allOpen: false, marks: false, animals: false });
+const KEY = 'kada-course-v1', FLAGS = ['sound', 'calm', 'marks', 'animals', 'slow'] as const;
+/** 学完以后，隔几天复习一次 */
+export const GAPS = [1, 3, 7];
+export const day = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const later = (n: number, from = new Date()) => day(new Date(from.getFullYear(), from.getMonth(), from.getDate() + n));
+const fresh = (): Saved => ({ done: {}, exam: {}, times: [], last: null, sound: true, calm: false, marks: false, animals: false, slow: true });
+const isDay = (x: unknown): x is string => typeof x === 'string' && /^\d{4}-\d\d-\d\d$/.test(x);
 
 export class Store {
-  data: Saved;
+  data = fresh();
   constructor() {
-    this.data = fresh();
     try {
-      const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<Saved> | null;
-      if (raw && typeof raw === 'object') {
-        const d = this.data;
-        if (Array.isArray(raw.passed)) d.passed = raw.passed.filter(x => typeof x === 'string');
-        if (raw.today?.date === d.today.date && typeof raw.today.wins === 'object') d.today.wins = { ...raw.today.wins };
-        if (raw.band && BANDS.includes(raw.band)) d.band = raw.band;
-        // 第一版只有 3-4 岁，时长存的是一个数
-        if (typeof raw.minutes === 'number') raw.minutes = { a: raw.minutes };
-        for (const b of BANDS) { const m = raw.minutes?.[b]; if (m !== undefined && MINUTES[b].includes(m)) d.minutes[b] = m; }
-        for (const k of FLAGS) if (typeof raw[k] === 'boolean') d[k] = raw[k];
-      }
-    } catch { /* 存不了也能玩，只是不记得上次 */ }
+      const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<Saved> | null; if (!raw || typeof raw !== 'object') return;
+      for (const [k, v] of Object.entries(raw.done ?? {})) if (isDay(v?.on)) this.data.done[k] = { on: v.on, times: Number(v.times) || 0, next: isDay(v.next) ? v.next : '' };
+      for (const [k, v] of Object.entries(raw.exam ?? {})) if (isDay(v?.first)) this.data.exam[k] = { first: v.first, ...(isDay(v.again) ? { again: v.again } : {}) };
+      if (Array.isArray(raw.times)) this.data.times = raw.times.filter(t => isDay(t?.on) && t.avg > 0).slice(-60);
+      if (typeof raw.last === 'string') this.data.last = raw.last;
+      for (const k of FLAGS) if (typeof raw[k] === 'boolean') this.data[k] = raw[k];
+    } catch { /* 存不了也能学，只是不记得上次 */ }
   }
-  get band(): Band { return this.data.band ?? 'a'; }
-  get minutes(): number { return this.data.minutes[this.band] ?? USUAL[this.band]; }
   save() { try { localStorage.setItem(KEY, JSON.stringify(this.data)); } catch { /* 同上 */ } }
-  win(id: string) {
-    const t = this.data.today, now = localDate();
-    if (t.date !== now) this.data.today = { date: now, wins: {} };
-    this.data.today.wins[id] = (this.data.today.wins[id] ?? 0) + 1;
+  learned(id: string) { return !!this.data.done[id]; }
+  /** 学完一课；已经学过的，就算复习了一次 */
+  finish(id: string) {
+    const d = this.data.done[id], today = day();
+    if (!d) this.data.done[id] = { on: today, times: 0, next: later(GAPS[0]) };
+    else if (d.next && d.next <= today) { d.times++; d.next = d.times < GAPS.length ? later(GAPS[d.times]) : ''; }
     this.save();
   }
-  pass(id: string) { if (!this.data.passed.includes(id)) this.data.passed.push(id); this.save(); }
-  clear() { const { passed: _p, today: _t, ...keep } = this.data; this.data = { ...fresh(), ...keep }; this.save(); }
+  due(id: string) { const d = this.data.done[id]; return !!d?.next && d.next <= day(); }
+  /** 考核通过。隔天再通过一次，才算真的学会 */
+  pass(level: number): 'first' | 'again' | 'same' {
+    const e = this.data.exam[level], today = day();
+    if (!e) { this.data.exam[level] = { first: today }; this.save(); return 'first'; }
+    if (e.again || e.first === today) return 'same';
+    e.again = today; this.save(); return 'again';
+  }
+  timed(avg: number) { this.data.times.push({ on: day(), avg: Math.round(avg * 100) / 100 }); this.data.times = this.data.times.slice(-60); this.save(); }
+  clear() { const { sound, calm, marks, animals, slow } = this.data; this.data = { ...fresh(), sound, calm, marks, animals, slow }; this.save(); }
 }

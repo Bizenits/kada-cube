@@ -1,4 +1,4 @@
-import { add, carve, cross, dot, mean, norm, Poly, scale, solid, toCell, type Cell, type Face, type PolySpec, type TurnSpec, type V3 } from './engine.ts';
+import { add, carve, cross, dot, faceAxes, mean, norm, Poly, scale, solid, toCell, type Cell, type Face, type PolySpec, type TurnSpec, type V3 } from './engine.ts';
 
 /** 白、黄、绿、蓝、红、橙，另加五魔方要用的颜色 */
 const W = '#ffffff', Y = '#ffd21f', Gn = '#2fae4d', Bl = '#2563d9', Rd = '#e5383b', Or = '#ff8a1f';
@@ -16,7 +16,7 @@ const neg = (v: V3): V3 => scale(v, -1);
 
 // ---- 长方体：每格边长 1 ----
 const FACES: [string, V3][] = [['U', U], ['D', neg(U)], ['F', Z], ['B', neg(Z)], ['R', X], ['L', neg(X)]];
-export function box(id: string, dims: V3, over: Partial<PolySpec> & { faceColor?: (n: V3, c: V3) => number; outer?: (n: V3) => number } = {}): Poly {
+export function box(id: string, dims: V3, over: Partial<PolySpec> & { slices?: boolean; faceColor?: (n: V3, c: V3) => number; outer?: (n: V3) => number; keep?: RegExp } = {}): Poly {
   const half = (n: V3) => Math.abs(dot(n, dims)) / 2;
   const body = solid(FACES.map(([, n], i) => ({ n, d: over.outer?.(n) ?? half(n), color: i })), 9);
   const cuts = ([X, U, Z] as V3[]).flatMap((n, a) => Array.from({ length: dims[a] - 1 }, (_, i) => ({ n, d: i + 1 - dims[a] / 2 })));
@@ -37,8 +37,13 @@ export function box(id: string, dims: V3, over: Partial<PolySpec> & { faceColor?
     if (dims[a] > 1) make(name, half(n) - 1, 99);
     if (dims[a] > 3) { make(name.toLowerCase(), half(n) - 2, half(n) - 1); make(`${name}w`, half(n) - 2, 99); }
   }
+  if (over.slices) {
+    for (const [name, n] of FACES) list.push(...turns(`${name}w`, n, 4, c => dot(c, n) > -0.5));
+    list.push(...turns('M', neg(X), 4, c => Math.abs(c[0]) < 0.5), ...turns('E', neg(U), 4, c => Math.abs(c[1]) < 0.5), ...turns('S', Z, 4, c => Math.abs(c[2]) < 0.5));
+  }
   if (dims[0] === dims[2]) list.push(...whole('y', U, 4)); else list.push({ id: 'y', axis: U, angle: 180, in: () => true, whole: true });
   if (dims[1] === dims[2] && dims[0] === dims[1]) list.push(...whole('x', X, 4), ...whole('z', Z, 4));
+  if (over.keep) list.splice(0, list.length, ...list.filter(t => over.keep!.test(t.id)));
   const outer = list.filter(t => !t.whole && /^[UDFBRL]/.test(t.id) && !t.id.includes('w')).map(t => t.id);
   return new Poly({ id, cells, turns: list, colors: [Y, W, Gn, Bl, Or, Rd], scramble: outer, depth: 20, radius: Math.hypot(...dims) / 2, core: Math.min(...dims) > 2 ? Math.min(...dims) / 2 - 0.62 : undefined, ...over });
 }
@@ -152,11 +157,34 @@ const slice2 = (body: Face[], n: V3) => carve(body, [{ n, d: 0 }]);
 
 const layer = (_n: V3, c: V3) => (c[1] > 0.4 ? 0 : c[1] < -0.4 ? 2 : 1);
 const MIRROR: [V3, number][] = [[U, 2.05], [neg(U), 0.95], [Z, 1.75], [neg(Z), 1.25], [X, 1.9], [neg(X), 1.1]];
+/** 3-4 岁的四种：形状还是方块，每一面贴上画 */
+const CREAM = '#fff3dc';
+/** 每一面贴哪张画：头和身体、鲸鱼和花、面包和生菜 */
+const ANIMALS: [V3, string][] = [[Z, 'bunny'], [X, 'bear'], [neg(Z), 'frog'], [neg(X), 'cat'], [U, 'chick'], [neg(U), 'pig']];
+const animal = (n: V3) => ANIMALS.find(([m]) => dot(m, n) > 0.9)![1];
+const ART: Record<string, (home: V3, n: V3) => string | null> = {
+  block: (_h, n) => `face:${animal(n)}`,
+  tower: (h, n) => (n[1] ? (n[1] > 0 ? 'roof' : null) : `${h[1] > 0 ? 'head' : 'body'}:${animal(n)}`),
+  pie: (h, n) => { if (!n[2]) return null; const { right, up } = faceAxes(n); return `${n[2] > 0 ? 'whale' : 'garden'}:${dot(h, right) > 0 ? 1 : 0}${dot(h, up) > 0 ? 0 : 1}`; },
+  burger: h => (h[1] > 0 ? 'bun' : 'lettuce'),
+};
+function kid(id: string, dims: V3, colors: string[], paint: (home: V3, n: V3) => number, over: Partial<PolySpec> & { keep: RegExp }): Poly {
+  const p = box(id, dims, { look: 'place', colors, tap: true, core: undefined, ...over, faceColor: (n, c) => paint(scale(c, 2).map(Math.round) as V3, n) });
+  for (const c of p.cells) for (const f of c.faces) if (f.color !== null) f.art = ART[id](scale(c.c, 2).map(Math.round) as V3, f.n.map(Math.round) as V3) ?? undefined;
+  return p;
+}
+const face6 = (n: V3) => FACES.findIndex(([, m]) => dot(m, n) > 0.9), PASTEL = ['#ff9d8a', '#c9f2c0', '#c9f0ff', '#ffd3e2', '#ffe08a', '#c7d8ff'];
 const make: Record<string, () => Poly> = {
+  block: () => kid('block', [1, 1, 1], PASTEL, (_h, n) => face6(n), { keep: /^[xyz]/, scramble: ['y', "y'", 'y2'], depth: 1, frame: () => true, radius: 0.95 }),
+  tower: () => kid('tower', [1, 2, 1], ['#ff6b57', CREAM, ...PASTEL.slice(2)], (_h, n) => face6(n), { keep: /^(U|y)/, scramble: ['U', "U'", 'U2'], depth: 1, frame: c => c.c[1] < 0, radius: 1.28 }),
+  pie: () => kid('pie', [2, 2, 1], ['#ffb443', '#ffc56b', '#2b7fc4', '#17a3b8', '#f0447c', '#e85f93', '#9bcf6a', '#58a94a', CREAM], (h, n) => (Math.abs(n[2]) < 0.5 ? 8 : (n[2] > 0 ? 0 : 4) + (h[1] > 0 ? 0 : 2) + (h[0] > 0 ? 1 : 0)), { keep: /^(U|R|y)/, scramble: ['U', 'R'], depth: 3, frame: c => c.c[0] < 0 && c.c[1] < 0, radius: 1.5 }),
+  burger: () => kid('burger', [2, 2, 2], ['#f2a33a', '#4fae3f'], h => (h[1] > 0 ? 0 : 1), { keep: /^(U|R2|y)/, scramble: ['U', 'R2', "U'", 'R2'], depth: 5, frame: c => c.c.every(v => v < 0), radius: 1.75 }),
   brick: () => box('brick', [2, 3, 1], { scramble: ['U', 'D', 'R'], depth: 12, frame: c => c.c[0] < 0 && Math.abs(c.c[1]) < 0.1 }),
   burger3: () => box('burger3', [3, 3, 3], { faceColor: layer, colors: ['#f2a33a', '#c1442e', '#4fae3f'], look: 'place' }),
   cube2: () => box('cube2', [2, 2, 2], { tumble: true, scramble: ['U', 'R', 'F'].flatMap(k => [k, `${k}'`, `${k}2`]), depth: 11, frame: c => c.c.every(v => v < 0) }),
   cube3: () => box('cube3', [3, 3, 3]),
+  /** 提速用的三阶：多了中间层和两层一起转 */
+  fast3: () => box('fast3', [3, 3, 3], { slices: true, frame: 'centres' }),
   mirror: () => box('mirror', [3, 3, 3], { faceColor: () => 0, colors: ['#f0b429'], look: 'place', outer: n => MIRROR.find(([m]) => dot(m, n) > 0.9)![1], radius: 2.7 }),
   cube4: () => box('cube4', [4, 4, 4], { frame: 'centres', depth: 44, scramble: ['U', 'D', 'F', 'B', 'R', 'L', 'r', 'u', 'f'].flatMap(k => [k, `${k}'`, `${k}2`]) }),
   cube5: () => box('cube5', [5, 5, 5], { frame: 'centres', depth: 60, scramble: ['U', 'D', 'F', 'B', 'R', 'L', 'r', 'u', 'f', 'l', 'd', 'b'].flatMap(k => [k, `${k}'`, `${k}2`]) }),
@@ -167,4 +195,6 @@ export type PolyId = keyof typeof make;
 const cache = new Map<string, Poly>();
 /** 第一次用到时才算，之后直接拿 */
 export function poly(id: string): Poly { let p = cache.get(id); if (!p) { p = make[id](); cache.set(id, p); } return p; }
+/** 3-4 岁的四种 */
+export const KIDS = ['block', 'tower', 'pie', 'burger'];
 export const POLY_IDS = Object.keys(make);

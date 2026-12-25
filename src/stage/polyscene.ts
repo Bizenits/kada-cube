@@ -1,16 +1,20 @@
 import {
   AmbientLight, BufferAttribute, BufferGeometry, CanvasTexture, Color, DirectionalLight, DoubleSide, Group, Matrix4, Mesh, MeshBasicMaterial,
-  MeshLambertMaterial, PerspectiveCamera, PlaneGeometry, Quaternion, Scene, SphereGeometry, Vector3,
+  MeshLambertMaterial, PerspectiveCamera, SRGBColorSpace, PlaneGeometry, Quaternion, Scene, SphereGeometry, Vector3,
 } from 'three';
-import { add, cross, dot, mulV, norm, scale, type Face, type Poly, type State, type Turn, type V3 } from '../poly/engine.ts';
+import { add, cross, dot, faceAxes, mulV, norm, scale, type Face, type Poly, type State, type Turn, type V3 } from '../poly/engine.ts';
 import { arcOf, type Arc } from '../poly/arc.ts';
 import { flat, heart, inset, lift, mark, shift, smile, triangles, type P2 } from '../poly/shape.ts';
-import type { MakeCanvas } from './scene.ts';
+import { drawArt } from './art.ts';
+
+export type MakeCanvas = (w: number, h: number) => HTMLCanvasElement;
+/** 哪些块有颜色；only 里的块只看一种颜色的贴纸 */
+export interface Focus { cells: readonly number[]; only?: { cells: readonly number[]; colour: number } }
 
 const rad = (d: number) => d * Math.PI / 180;
 const vec = (a: V3) => new Vector3(a[0], a[1], a[2]);
-const INK = new Color('#3a2145'), GREY = new Color('#cbbfd4');
-interface Pic { group: Group; mat: MeshLambertMaterial; geo: BufferGeometry; colours: Float32Array; greys: Float32Array; face: Group | null }
+const INK = new Color('#3a2145'), GREY = new Color('#d3cbd9'), CREAM = new Color('#fff3dc');
+interface Pic { group: Group; mat: MeshLambertMaterial; geo: BufferGeometry; colours: Float32Array; greys: Float32Array; tint: Int8Array; arts: Mesh[]; face: Group | null }
 
 /** 任何形状的转动魔方。只管摆放，不管浏览器。 */
 export class PolyScene {
@@ -33,7 +37,14 @@ export class PolyScene {
   private floor = -1;
   private mid = 0;
 
-  constructor(makeCanvas: MakeCanvas) {
+  private textures = new Map<string, CanvasTexture>();
+  private texture(id: string) {
+    let t = this.textures.get(id);
+    if (!t) { const c = this.makeCanvas(256, 256); drawArt(c.getContext('2d') as CanvasRenderingContext2D, id); t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; t.anisotropy = 4; this.textures.set(id, t); }
+    return t;
+  }
+
+  constructor(private makeCanvas: MakeCanvas) {
     this.scene.add(new AmbientLight(0xffffff, 2.2));
     const sun = new DirectionalLight(0xfff4dc, 1.4);
     sun.position.set(-2.5, 5, 4.5);
@@ -56,15 +67,19 @@ export class PolyScene {
     this.poly = p; this.view = view; this.marks = marks; this.peek = { yaw: 0, pitch: 0 };
     const palette = p.spec.colors.map(c => new Color(c)), size = p.spec.radius;
     this.pics = p.cells.map(cell => {
-      const pos: number[] = [], nor: number[] = [], col: number[] = [], grey: number[] = [];
-      const put = (pts: V3[], n: V3, c: Color, g: Color) => { for (const q of pts) { pos.push(...q); nor.push(...n); col.push(c.r, c.g, c.b); grey.push(g.r, g.g, g.b); } };
+      const pos: number[] = [], nor: number[] = [], col: number[] = [], grey: number[] = [], tint: number[] = [], arts: Mesh[] = []; let now = -1;
+      const put = (pts: V3[], n: V3, c: Color, g: Color) => { for (const q of pts) { pos.push(...q); nor.push(...n); col.push(c.r, c.g, c.b); grey.push(g.r, g.g, g.b); tint.push(now); } };
+      const skin = p.spec.tap ? CREAM : INK;
       for (const f of cell.faces) {
         const F = flat(f), body = f.pts.map(q => add(cell.c, scale(add(q, scale(cell.c, -1)), 0.992)));
         const at = flat({ ...f, pts: body });
-        for (const t of triangles(at.pts)) put(t.map(i => lift(at, at.pts[i], f.n)), f.n, INK, INK);
+        now = -1;
+        for (const t of triangles(at.pts)) put(t.map(i => lift(at, at.pts[i], f.n)), f.n, skin, skin);
         if (f.color === null) continue;
+        now = f.color;
         const H = heart(F.pts), gap = Math.min(size * 0.026, H.r * 0.16), shape = inset(F.pts, gap, H.r * 0.42), base = palette[f.color], up = size * 0.006;
         for (const t of triangles(shape)) put(t.map(i => lift(F, shape[i], f.n, up)), f.n, base, GREY);
+        if (f.art) { arts.push(this.sticker(shape, F, f, up * 2)); continue; }
         if (marks) for (const m of shift(mark(f.color, H.r * 0.52), H.at)) { const dark = base.clone().multiplyScalar(0.62); for (const t of triangles(m)) put(t.map(i => lift(F, m[i], f.n, up * 2)), f.n, dark, GREY); }
       }
       const geo = new BufferGeometry(), colours = new Float32Array(col), greys = new Float32Array(grey);
@@ -73,7 +88,8 @@ export class PolyScene {
       geo.setAttribute('color', new BufferAttribute(colours.slice(), 3));
       const mat = new MeshLambertMaterial({ vertexColors: true }), group = new Group();
       group.add(new Mesh(geo, mat)); this.spin.add(group);
-      return { group, mat, geo, colours, greys, face: null };
+      for (const a of arts) group.add(a);
+      return { group, mat, geo, colours, greys, tint: Int8Array.from(tint), arts, face: null };
     });
     if (p.spec.core) { const m = new Mesh(new SphereGeometry(p.spec.core, 20, 14), new MeshLambertMaterial({ color: INK })); m.userData.core = true; this.spin.add(m); }
     let low = 0, high = 0; for (const c of p.cells) for (const f of c.faces) for (const q of f.pts) { low = Math.min(low, q[1]); high = Math.max(high, q[1]); }
@@ -83,9 +99,21 @@ export class PolyScene {
   }
   setState(s: State) { this.state = s; this.pose(null, 0); }
   /** 只有这几块有颜色，别的先睡觉 */
-  focus(cells: readonly number[] | null) {
-    const on = cells && new Set(cells);
-    this.pics.forEach((x, i) => { const a = x.geo.attributes.color as BufferAttribute; a.set(!on || on.has(i) ? x.colours : x.greys); a.needsUpdate = true; });
+  focus(f: Focus | null) {
+    const on = f && new Set(f.cells), some = new Set(f?.only?.cells);
+    this.pics.forEach((x, i) => {
+      const a = x.geo.attributes.color as BufferAttribute, lit = !on || on.has(i);
+      if (!lit && some.has(i)) { const c = x.greys.slice(); x.tint.forEach((t, k) => { if (t === f!.only!.colour) for (let j = 0; j < 3; j++) c[k * 3 + j] = x.colours[k * 3 + j]; }); a.set(c); } else a.set(lit ? x.colours : x.greys);
+      a.needsUpdate = true; for (const m of x.arts) m.visible = lit;
+    });
+  }
+  /** 把一张画贴在一面上，头朝上 */
+  private sticker(shape: P2[], F: ReturnType<typeof flat>, f: Face, up: number): Mesh {
+    const { right, up: top } = faceAxes(f.n.map(Math.round) as V3), pos: number[] = [], nor: number[] = [], uv: number[] = [];
+    const flatPts = f.pts.map(q => [dot(q, right as V3), dot(q, top as V3)]), x0 = Math.min(...flatPts.map(q => q[0])), x1 = Math.max(...flatPts.map(q => q[0])), y0 = Math.min(...flatPts.map(q => q[1])), y1 = Math.max(...flatPts.map(q => q[1]));
+    for (const t of triangles(shape)) for (const i of t) { const q = lift(F, shape[i], f.n, up); pos.push(...q); nor.push(...f.n); uv.push((dot(q, right as V3) - x0) / (x1 - x0), (dot(q, top as V3) - y0) / (y1 - y0)); }
+    const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('normal', new BufferAttribute(new Float32Array(nor), 3)); g.setAttribute('uv', new BufferAttribute(new Float32Array(uv), 2));
+    return new Mesh(g, new MeshLambertMaterial({ map: this.texture(f.art!), transparent: true }));
   }
   /** 主角的脸，和它要去的家 */
   home(actors: readonly { cell: number; slot: number }[], frame = 0) {
@@ -131,7 +159,7 @@ export class PolyScene {
   }
   glow(t: Turn | null, amount: number) {
     // 要转的那一层亮着，别的暗一点
-    this.pics.forEach((x, i) => { const on = !t || t.whole || this.inTurn(t, i); x.mat.emissive.set(0xffe6a8).multiplyScalar(t && !t.whole && on ? amount * 0.2 : 0); x.mat.color.setScalar(on ? 1 : 0.5); });
+    this.pics.forEach((x, i) => { const on = !t || t.whole || this.inTurn(t, i); x.mat.emissive.set(0xffe6a8).multiplyScalar(t && !t.whole && on ? amount * 0.2 : 0); x.mat.color.setScalar(on ? 1 : 0.5); for (const m of x.arts) (m.material as MeshLambertMaterial).color.setScalar(on ? 1 : 0.5); });
     const s = 1 + amount * 0.02; this.targets.scale.setScalar(s);
   }
 

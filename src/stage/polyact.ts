@@ -2,8 +2,7 @@ import { Vector2, Vector3 } from 'three';
 import { base, cross, dot, norm, type Poly, type State, type Turn, type V3 } from '../poly/engine.ts';
 import type { Arc } from '../poly/arc.ts';
 import { ease, type Stage } from './stage.ts';
-import { PolyScene } from './polyscene.ts';
-import type { MakeCanvas } from './scene.ts';
+import { PolyScene, type MakeCanvas } from './polyscene.ts';
 
 /** 同一层的各种转法：转几格对应哪一个 */
 interface Family { base: string; axis: V3; unit: number; ids: Map<number, string>; turn: Turn; size: number }
@@ -16,6 +15,9 @@ export class PolyAct {
   poly: Poly | null = null;
   /** 小一点的孩子：点一下也能转 */
   taps = false;
+  /** look 只能换个角度看，pick 点一块，turn 可以转 */
+  mode: 'look' | 'pick' | 'turn' = 'look';
+  onCell: (cell: number) => void = () => {};
   onTurn: (id: string | null) => void = () => {};
   /** 现在轮到孩子动手吗 */
   open: () => boolean = () => true;
@@ -31,11 +33,11 @@ export class PolyAct {
   constructor(private stage: Stage, make: MakeCanvas) { this.scene = new PolyScene(make); }
 
   load(p: Poly, view: { yaw: number; pitch: number }, marks: boolean, taps: boolean) {
-    this.stage.still(); this.stage.mode = 'poly';
+    this.stage.still();
     this.poly = p; this.taps = taps; this.hinted = null; this.carry = null; this.scene.hop = 0;
     this.scene.setPuzzle(p, view, marks);
     const groups = new Map<string, Turn[]>();
-    for (const t of p.turns.values()) { if (p.id.startsWith('cube') && /^[udfbrl]/.test(t.id)) continue; const k = `${t.whole ? '整' : ''}${base(t.id)}`; groups.set(k, [...(groups.get(k) ?? []), t]); }
+    for (const t of p.turns.values()) { if (/^cube/.test(p.id) && /^[udfbrl]/.test(t.id)) continue; const k = `${t.whole ? '整' : ''}${base(t.id)}`; groups.set(k, [...(groups.get(k) ?? []), t]); }
     this.families = [...groups.values()].map(ts => {
       const turn = ts.reduce((a, b) => (Math.abs(b.angle) < Math.abs(a.angle) ? b : a)), unit = Math.abs(turn.angle), ids = new Map(ts.map(t => [Math.round(t.angle / unit), t.id]));
       return { base: base(turn.id), axis: norm(turn.axis), unit, ids, turn, size: p.cells.reduce((n, _, i) => n + turn.member[i * p.n], 0) };
@@ -92,6 +94,7 @@ export class PolyAct {
     const l = Math.hypot(dx, dy); let best: { fam: Family; v: [number, number] } | null = null, top = 0.45;
     const scalePx = this.stage.h / 5;
     for (const fam of this.families) {
+      if (this.poly!.id === 'fast3' && fam.base.endsWith('w') && (!this.hinted || base(this.hinted.id) !== fam.base)) continue;
       if (fam.turn.whole || !this.has(fam, h.cell) || Math.abs(dot(fam.axis, h.normal)) > 0.98) continue;
       const v = this.slide(fam, h.point), m = Math.hypot(...v), fit = Math.abs(v[0] * dx + v[1] * dy) / (l * m || 1) * Math.min(1, 0.55 + m / scalePx) - fam.size * 0.002 + (this.hinted && base(this.hinted.id) === fam.base ? 0.08 : 0);
       if (fit > top) { top = fit; best = { fam, v }; }
@@ -116,9 +119,9 @@ export class PolyAct {
     let from: { id: number; x: number; y: number; hit?: Hit | null; kind: '' | 'layer' | 'whole' | 'dead'; fam?: Family; v?: [number, number]; dx: number; dy: number } | null = null;
     const at = (e: PointerEvent) => { const b = c.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top }; };
     c.addEventListener('pointerdown', e => {
-      if (from || this.stage.mode !== 'poly' || !this.poly) return;
+      if (from || !this.poly) return;
       // 手快的孩子不用等上一下转完
-      if (this.stage.moving) { if (!this.open()) return; this.stage.flush(); }
+      if (this.stage.moving) { if (this.mode !== 'turn' || !this.open()) return; this.stage.flush(); }
       from = { id: e.pointerId, ...at(e), kind: '', dx: 0, dy: 0 };
       try { c.setPointerCapture(e.pointerId); } catch { /* 有的设备不支持，不影响 */ }
     });
@@ -128,6 +131,7 @@ export class PolyAct {
       const l = Math.hypot(from.dx, from.dy);
       if (!from.kind) {
         if (l < 11 || this.stage.moving) return;
+        if (this.mode !== 'turn' || !this.open()) { from.kind = 'whole'; return; }
         from.hit ??= this.hit(from.x, from.y);
         const along = this.follow(from.x, from.y, from.dx, from.dy), got = along === 'whole' ? null : along ?? (from.hit && this.pick(from.hit, from.dx, from.dy));
         if (got) {
@@ -172,7 +176,7 @@ export class PolyAct {
   /** 拖空白的地方：换个方向看。拖得够远，整个魔方就转过去 */
   private spin(cancelled: boolean, dx: number, dy: number) {
     const peek = this.scene.peek, h = this.hinted, go = (id: string, steps?: { fam: Family; steps: number }) => { this.carry = steps ?? null; const before = this.scene.peek; this.scene.peek = steps ? { yaw: 0, pitch: before.pitch } : { yaw: 0, pitch: 0 }; if (steps) this.scene.pose(steps.fam.turn, steps.steps * steps.fam.unit / steps.fam.turn.angle); this.onTurn(id); if (this.carry) this.settle(); };
-    if (!cancelled && !this.stage.moving) {
+    if (!cancelled && !this.stage.moving && this.mode === 'turn' && this.open()) {
       const fams = this.families.filter(f => f.turn.whole), y = fams.find(f => f.base === 'y'), x = fams.find(f => f.base === 'x');
       if (h?.whole && Math.hypot(dx, dy) > 45) {
         const a = this.scene.arc(h), p = this.stage.screen(this.scene.world(a.at(0.2))), q = this.stage.screen(this.scene.world(a.at(0.8)));
@@ -186,11 +190,18 @@ export class PolyAct {
   private ease() { const { yaw, pitch } = this.scene.peek; if (!yaw && !pitch) return; void this.stage.animate(360, t => { const k = 1 - ease(t); this.scene.peek = { yaw: yaw * k, pitch: pitch * k }; }); }
 
   private tap(h: Hit | null) {
-    if (!h) return;
+    if (!h || this.mode === 'look') return;
+    if (this.mode === 'pick') { this.onCell(h.cell); return; }
+    if (!this.open()) return;
     const t = this.hinted;
     if (t && (t.whole || t.member[h.cell * this.poly!.n + this.scene.stateNow()[h.cell]])) { this.onTurn(t.id); return; }
     if (!this.taps) return;
-    // 小朋友点一下：会转身的角就转一格；一排一排的就翻过去
+    // 小朋友点一下：点到哪一层，哪一层就转；一整块就转过来
+    if (this.poly!.spec.tap) {
+      const at = h.point, near = this.families.filter(f => !f.turn.whole && this.has(f, h.cell)).sort((a, b) => dot(norm(at), b.axis) - dot(norm(at), a.axis))[0] ?? (this.poly!.id === 'block' ? this.families.find(f => f.base === 'y') : undefined);
+      this.onTurn(near ? near.turn.id : null); return;
+    }
+    // 会转身的角就转一格；一排一排的就翻过去
     const mine = this.families.filter(f => !f.turn.whole && this.has(f, h.cell)), flips = mine.filter(f => f.unit > 170);
     if (flips.length) { this.onTurn((flips.find(f => Math.abs(f.axis[1]) > 0.5) ?? flips[0]).turn.id); return; }
     const c = this.scene.stateNow()[h.cell], at = this.poly!.cells[h.cell].c, g = this.poly!.group[c], now: V3 = [dot(g[0], at), dot(g[1], at), dot(g[2], at)];

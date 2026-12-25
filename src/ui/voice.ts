@@ -1,5 +1,3 @@
-import type { Line } from '../words/zh.ts';
-
 /** 说话：只用设备自带的离线中文声音，不把文字发到网上。没有声音时靠字幕和演示。 */
 export class Voice {
   on = true;
@@ -21,19 +19,19 @@ export class Voice {
   get ready() { return this.voice !== null; }
 
   /** 说完才返回；没有声音时，按字数留出看字幕的时间 */
-  say(line: Line, quiet = false): Promise<void> {
+  say(text: string, quiet = false): Promise<void> {
     const mine = ++this.turn;
-    this.onLine(line.text, true, quiet);
-    const guess = Math.min(9000, 700 + line.text.length * 230);
+    this.onLine(text, true, quiet);
+    const guess = Math.min(9000, 700 + text.length * 230);
     return new Promise(done => {
       let over = false;
-      const end = () => { if (over) return; over = true; if (mine === this.turn) this.onLine(line.text, false, quiet); done(); };
+      const end = () => { if (over) return; over = true; if (mine === this.turn) this.onLine(text, false, quiet); done(); };
       setTimeout(end, this.on && this.voice ? guess * 2.2 : guess);
       if (!this.on || !this.voice || !this.synth) return;
       try {
         if (this.synth.speaking || this.synth.pending) this.synth.cancel();
-        const u = new SpeechSynthesisUtterance(line.text);
-        u.voice = this.voice; u.lang = this.voice.lang; u.rate = this.rate; u.pitch = 1.1;
+        const u = new SpeechSynthesisUtterance(text);
+        u.voice = this.voice; u.lang = this.voice.lang; u.rate = this.rate; u.pitch = 1.05;
         u.onend = u.onerror = end;
         this.synth.speak(u);
       } catch { /* 说不出来就只显示字幕 */ }
@@ -58,7 +56,5 @@ export class Sound {
   }
   click() { this.note(520, 0, 0.05, 0.08, 'triangle'); this.note(250, 0.05, 0.08, 0.12, 'triangle'); }
   soft() { this.note(220, 0, 0.12, 0.05); }
-  yes() { [523, 659, 784].forEach((f, i) => this.note(f, i * 0.09, 0.35, 0.09)); }
-  big() { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => this.note(f, i * 0.13, 0.5, 0.09)); }
-  yawn() { [440, 392, 330].forEach((f, i) => this.note(f, i * 0.35, 0.6, 0.06)); }
+  yes() { [523, 659, 784].forEach((f, i) => this.note(f, i * 0.09, 0.35, 0.07)); }
 }

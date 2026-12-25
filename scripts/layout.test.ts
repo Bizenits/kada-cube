@@ -1,26 +1,19 @@
 // @vitest-environment jsdom
-/** 把几个画面按不同屏幕尺寸导出成静态页，用来检查排版（没有浏览器时的替代办法） */
+/** 把几个画面按不同屏幕尺寸导出成静态页，用来检查排版。魔方是真的 WebGL 画出来的。GLDIR=… SHOTS=1 SIZE=phone */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { createCanvas } from '@napi-rs/canvas';
 import { it, vi } from 'vitest';
 import { App } from '../src/ui/app.ts';
-import { CubeScene } from '../src/stage/scene.ts';
-import { drawArt } from '../src/stage/art.ts';
-import { LESSONS } from '../src/lessons/lessons.ts';
-import { draw, makeCanvas } from './preview.ts';
-import { Raycaster } from 'three';
-import { courseById } from '../src/courses/courses.ts';
-import { PolyAct } from '../src/stage/polyact.ts';
-import { raster } from './raster.ts';
+import { lessonById } from '../src/tutorial/levels/index.ts';
+import { grab, lab } from './lab.ts';
 
-const SIZES: [string, number, number][] = [['tablet', 1024, 768], ['phone', 390, 844], ['phonewide', 844, 390], ['desktop', 1440, 900]];
+const SIZES: [string, number, number][] = [['desktop', 1280, 800], ['tablet', 820, 1180], ['phone', 390, 844], ['wide', 844, 390]];
 /** 把 clamp、min、vmin、变量这些换成固定像素 */
 function flatten(css: string, w: number, h: number) {
   const vars: Record<string, string> = {};
-  const media = (q: string) => [...q.matchAll(/\((max|min)-(aspect-ratio|height):([^)]+)\)/g)].every(([, k, f, v]) => { const n = f === 'height' ? h : w / h, x = f === 'height' ? parseFloat(v) : v.split('/').map(Number).reduce((a, b) => a / b); return k === 'max' ? n <= x : n >= x; }) && !/reduced/.test(q);
+  const media = (q: string) => [...q.matchAll(/\((max|min)-(aspect-ratio|height|width):([^)]+)\)/g)].every(([, k, f, v]) => { const n = f === 'height' ? h : f === 'width' ? w : w / h, x = f !== 'aspect-ratio' ? parseFloat(v) : v.split('/').map(Number).reduce((a, b) => a / b); return k === 'max' ? n <= x : n >= x; }) && !/reduced/.test(q);
   css = css.replace(/@keyframes[^{]+\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '').replace(/@media([^{]+)\{((?:[^{}]*\{[^{}]*\})*[^{}]*)\}/g, (_, q, b) => (media(q) ? b : ''));
   for (const m of css.matchAll(/:root\{([^}]*)\}/g)) for (const d of m[1].split(';')) { const i = d.indexOf(':'); if (d.trim().startsWith('--')) vars[d.slice(0, i).trim()] = d.slice(i + 1).trim(); }
-  for (let i = 0; i < 5; i++) css = css.replace(/env\([^)]*\)/g, '0px').replace(/var\((--[\w-]+)\)/g, (m, n) => (n === '--c' || n === '--n' ? m : vars[n] ?? m));
+  for (let i = 0; i < 5; i++) css = css.replace(/env\([^)]*\)/g, '0px').replace(/var\((--[\w-]+)\)/g, (m, n) => (['--c', '--n', '--s', '--sw', '--on', '--p', '--i'].includes(n) ? m : vars[n] ?? m));
   const px = (s: string): string => s.replace(/(-?[\d.]+)(vmin|vmax|vw|vh)/g, (_, n, u) => `${(Number(n) * (u === 'vw' ? w : u === 'vh' ? h : u === 'vmin' ? Math.min(w, h) : Math.max(w, h)) / 100).toFixed(2)}px`);
   css = px(css);
   // 由内到外一层层算；百分比按页面内容宽度估算
@@ -51,53 +44,27 @@ function resolve(css: string, root: HTMLElement): string {
   });
   return out.join('\n');
 }
-it('导出画面', async () => {
-  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'performance'] });
-  mkdirSync('.cache/pages', { recursive: true });
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
-  const css = readFileSync('src/ui/style.css', 'utf8'), only = process.env.SIZE;
-  const step = (ms: number) => vi.advanceTimersByTimeAsync(ms);
-  for (const [name, W, H] of SIZES.filter(s => !only || s[0] === only)) {
-    document.body.innerHTML = '<div id="app"></div>'; localStorage.clear();
-    localStorage.setItem('kada-cube-v1', JSON.stringify({ band: 'd', passed: ['block', 'tower', 'cube3/daisy', 'cube3/moms', 'bead/turn'], today: { date: '', wins: { cube3: 3 } } }));
-    const el = document.getElementById('app')!;
-    Object.defineProperty(HTMLElement.prototype, 'offsetWidth', { configurable: true, get: () => (H <= 480 ? 76 : Math.max(84, Math.min(124, 0.19 * Math.min(W, H)))) });
-    el.getBoundingClientRect = () => ({ width: W, height: H, left: 0, top: 0 }) as DOMRect;
-    const cube = new CubeScene(makeCanvas); let glow: unknown = null;
-    const stage: any = { calm: false, mode: 'kid', space: {}, moving: false, w: W, h: H, ray: new Raycaster(), taps: {}, still() {}, flush() {}, async animate(_: number, d: (t: number) => void) { d(1); }, load(l: any) { this.mode = 'kid'; cube.setPuzzle(l.puzzle, l.view); }, show: (s: any) => cube.setState(s), async turn() {}, nope() {}, async cheer() {}, glow: (m: any) => { glow = m; cube.glow(m, m ? 0.35 : 0); }, frame() { if (this.mode === 'kid') cube.frame(W, H); else this.poly.frame(700, this.space); }, screen(p: any) { const c = p.clone().project(this.mode === 'kid' ? cube.camera : this.poly.scene.camera); return { x: (c.x + 1) / 2 * W, y: (1 - c.y) / 2 * H }; }, cube };
-    stage.poly = new PolyAct(stage, makeCanvas); void glow;
-    const app: any = new App(el, () => stage as never); app.start(); app.session.minutes = 0; app.room = () => {};
-    const tall = /^(course|gallery|family|parent)/;
-    const snap = (tag: string, withCube = false) => {
-      const copy = el.cloneNode(true) as HTMLElement, keep = document.body.innerHTML; void keep;
-      copy.querySelectorAll('[hidden]').forEach(x => x.remove());
-      copy.querySelectorAll('svg').forEach(x => x.setAttribute('xmlns', 'http://www.w3.org/2000/svg'));
-      el.replaceWith(copy);
-      const sheet = resolve(flatten(css, W, H), copy);
-      if (withCube) {
-        let img; if (stage.mode === 'kid') { const c = createCanvas(W, H); draw(cube, W, H, c.getContext('2d')); img = c; } else img = raster(stage.poly.scene.root, stage.poly.scene.camera, W, H, 1.5);
-        const big = copy.querySelector('[data-screen=lesson] > canvas')!; big.outerHTML = `<img src="data:image/png;base64,${img.toBuffer('image/png').toString('base64')}" style="position:absolute;left:0;top:0;width:${W}px;height:${H}px">`;
-        const small = copy.querySelector('.bubble canvas');
-        if (small) { const a = createCanvas(256, 256); drawArt(a.getContext('2d') as never, 'face:frog'); const r = Math.max(52, Math.min(88, 0.12 * Math.min(W, H))); small.outerHTML = `<img width="${r}" height="${r}" src="data:image/png;base64,${a.toBuffer('image/png').toString('base64')}">`; }
-      }
-      writeFileSync(`.cache/pages/${name}-${tag}.html`, `<!doctype html><meta charset=utf-8><style>@page{size:${W}px ${tall.test(tag) ? 1500 : H}px;margin:0}*{box-sizing:border-box;min-width:0}html,body{width:${W}px;height:${tall.test(tag) ? 1500 : H}px;margin:0}#app{width:${W}px;height:${tall.test(tag) ? 1500 : H}px}${sheet}</style>${copy.outerHTML.replace(/<button/g, '<div style="text-align:inherit"').replace(/<\/button>/g, '</div>').replace(/<(\/?)(b|small|i)\b/g, '<$1span')}`);
-      copy.replaceWith(el);
-    };
-    const until = async (phase: string) => { for (let i = 0; i < 60 && app.coach.phase !== phase; i++) await step(900); await step(50); };
-    snap('door'); app.go('who'); snap('who');
-    app.street = 'a'; app.go('home'); snap('home-a'); app.street = 'c'; app.go('home'); snap('home-c'); app.street = 'b'; app.go('home'); snap('home-b');
-    app.course = courseById('cube3'); app.go('course'); snap('course'); app.course = courseById('bead'); app.go('course'); snap('course-b');
-    void app.play(LESSONS[1], 'link', true); for (let k = 0; k < 20; k++) await Promise.resolve(); app.runner.idle = 9950; app.frame(100); app.frame(16); snap('kid', true);
-    const top = H < 480 ? 78 : W < 480 ? 230 : 200, foot = H < 480 ? 14 : 120;
-    void app.learn(courseById('cube3'), courseById('cube3').units[2], 'look', true); await step(30); stage.space = { top, bottom: foot, left: 0, right: 0 }; app.frame(16); snap('babies-look', true);
-    await until('follow'); app.frame(16); app.frame(16); snap('babies-follow', true);
-    void app.learn(courseById('bead'), courseById('bead').units[1], 'follow', true); await step(30); app.frame(16); app.frame(16); snap('bead-follow', true);
-    app.party(); snap('party', true);
-    void app.free('megaminx', true); await step(30); app.keys(true); stage.space = { top: 60, bottom: W < H ? H * 0.4 : 20, left: 0, right: W > H ? 250 : 0 }; app.frame(16); snap('free-pad', true);
-    void app.learn(courseById('cube4'), courseById('cube4').units[2], 'link', true); await step(30); app.coach.help(); stage.space = { top, bottom: foot, left: 0, right: 0 }; app.frame(16); app.frame(16); snap('cube4', true);
-    app.go('gallery'); snap('gallery'); el.querySelector<HTMLElement>('[data-family=cuboids]')!.click(); snap('family');
-    app.go('sleep'); app.sleep(); snap('sleep'); app.before = 'home'; app.go('parent'); snap('parent'); app.go('home'); app.ask(); snap('sum');
-    app.go('door'); await step(5000);
-  }
+it.skipIf(!process.env.GLDIR)('导出画面', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'performance'] }); mkdirSync('.cache/pages', { recursive: true });
+  const css = readFileSync('src/ui/style.css', 'utf8').replace(/canvas/g, 'img').replace(/calc\((\d+)px \+ var\(--i\)\*(\d+)px\)/g, 'calc($1px + 4*$2px)').replace(/grid-column:1\/-1/g, 'grid-column:span 2').replace(/\.switch>span/g, '.switch>.sw').replace(/input:checked\+span/g, 'input:checked+.sw'), [name, W, H] = SIZES.find(s => s[0] === process.env.SIZE)!, { stage, gl, size } = lab(1280, 1280);
+  document.body.innerHTML = '<div id="app"></div>'; localStorage.clear();
+  if (process.env.USED) localStorage.setItem('kada-course-v1', JSON.stringify({ done: { '1-1': { on: '2026-01-01', times: 0, next: '2026-01-02' }, '1-2': { on: '2026-01-01', times: 1, next: '' }, '1-3': { on: '2026-01-01', times: 0, next: '2099-01-02' }, '2-1': { on: '2026-01-01', times: 0, next: '2026-01-02' } }, last: '3-5', exam: { 1: { first: '2026-01-01', again: '2026-01-03' } } }));
+  Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { configurable: true, get() { const n = this.classList.contains('pad') ? this.children.length : 0, per = Math.floor((board()[0] - 16) / 64); return n ? Math.ceil(n / per) * 60 : 0; } });
+  const el = document.getElementById('app')!, app: any = new App(el, () => stage); app.start();
+  const step = async (n = 6) => { for (let i = 0; i < n; i++) { app.last = 0; await vi.advanceTimersByTimeAsync(40); app.frame(40); } };
+  const phone = W <= 820 && W < H, low = H <= 520, board = () => { const top = low ? 62 : 62 + 52, foot = low ? 56 : 72, h = H - top - foot; return phone ? [W, Math.round(h * 0.46)] : [low ? W / 2 : Math.round(Math.min(W - 340, W * 1.25 / 2.25)), h]; };
+  const snap = async (tag: string, tall = 0) => {
+    const [vw, vh] = board(); size(vw, vh); await step(12); const h = tall || H, copy = el.cloneNode(true) as HTMLElement, from = [...el.querySelectorAll('canvas')], view = app.player ? grab(gl, vw, vh) : null;
+    [...copy.querySelectorAll('canvas')].forEach((c, i) => { const src: any = from[i]; let img = ''; try { img = src.toDataURL?.() ?? ''; } catch { /* 空的 */ } const o = document.createElement('img'); o.className = c.className; o.setAttribute('width', '260'); if (img.length > 50) o.setAttribute('src', img); c.replaceWith(o); });
+    const slot = copy.querySelector('.slot'); if (slot && view) slot.innerHTML = `<img style="position:absolute;left:0;top:0;width:${vw}px;height:${vh}px" src="data:image/png;base64,${view.toBuffer('image/png').toString('base64')}">`;
+    copy.querySelectorAll('.switch>span').forEach(x => x.classList.add('sw')); copy.querySelectorAll('[hidden]').forEach(x => x.remove()); copy.querySelectorAll('svg').forEach(x => x.setAttribute('xmlns', 'http://www.w3.org/2000/svg'));
+    el.replaceWith(copy); const sheet = resolve(flatten(css, W, H), copy);
+    writeFileSync(`.cache/pages/${name}-${tall ? 'tall-' : ''}${tag}.html`, `<!doctype html><meta charset=utf-8><style>@page{size:${W}px ${h}px;margin:0}*{box-sizing:border-box;min-width:0}html,body{width:${W}px;height:${h}px;margin:0}#app{width:${W}px;height:${h}px;overflow:hidden}${sheet}.pad{pointer-events:none}</style>${copy.outerHTML.replace(/<button/g, '<div').replace(/<\/button>/g, '</div>').replace(/<summary/g, '<div').replace(/<\/summary>/g, '</div>').replace(/<details/g, '<div').replace(/<\/details>/g, '</div>')}`);
+    copy.replaceWith(el);
+  };
+  await step(40); await snap('home', W < 600 ? 3600 : 2600);
+  app.show('gallery'); await step(40); await snap('gallery', 2400); app.show('parent'); await snap('parent', 1500); app.show('home');
+  const open = async (id: string, i: number) => { app.learn(lessonById(id)); app.player.go(i); await step(2); };
+  for (const [id, i] of (process.env.PAGES ?? '1-2:0 1-2:1 1-2:3 3-5:2 3-5:3 5-7:1 6-4:1 6-8:3').split(' ').map(x => x.split(':'))) { await open(id, Number(i)); if (process.env.HELP) { app.player.help(); app.player.help(); } await snap(`${id}-${i}`); }
   vi.useRealTimers();
 }, 100000);

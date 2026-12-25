@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { METHODS } from '../src/courses/methods.ts';
+import { METHODS } from '../src/tutorial/methods.ts';
 import { poly } from '../src/poly/puzzles.ts';
 
 describe('转动引擎', () => {
