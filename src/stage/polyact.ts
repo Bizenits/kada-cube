@@ -24,6 +24,8 @@ export class PolyAct {
   /** 现在提示要转的那一下 */
   private hinted: Turn | null = null;
   private strong = false;
+  /** 小小孩：只要方向对，从屏幕哪里滑都算 */
+  easy = false;
   private families: Family[] = [];
   private carry: { fam: Family; steps: number } | null = null;
   private spun = 0;
@@ -52,7 +54,8 @@ export class PolyAct {
     if (same && t.whole) this.scene.peek.yaw = 0;
     const goal = Math.abs(t.angle) > 179.9 && from < 0 ? -1 : 1, far = Math.max(0.15, Math.abs(goal - from)), size = Math.sqrt(Math.abs(t.angle) / 90), ms = (slow ? 900 : this.taps ? 420 : 300) * far * size;
     this.scene.aim(null); this.drawn = '';
-    await this.stage.animate(ms, k => { this.scene.pose(t, from + (goal - from) * ease(k)); });
+    // 接着手指转的，一松手就顺着滑到位，不再重新起步
+    await this.stage.animate(ms, k => { this.scene.pose(t, from + (goal - from) * (same ? 1 - (1 - k) ** 3 : ease(k))); });
     this.scene.setState(p.apply(this.scene.stateNow(), id));
   }
 
@@ -101,14 +104,21 @@ export class PolyAct {
     }
     return best;
   }
+  private get near() { return Math.max(60, Math.min(this.stage.w, this.stage.h) * 0.12); }
+  /** 离画出来的箭头最近的一点 */
+  private nearest(x: number, y: number) {
+    let d = Infinity, k = 0; for (let i = 0; i <= 20; i++) { const q = this.stage.screen(this.scene.world(this.path!.at(i / 20))), l = Math.hypot(q.x - x, q.y - y); if (l < d) { d = l; k = i / 20; } }
+    return { d, k };
+  }
   /** 手指顺着画出来的箭头滑，哪怕滑在魔方外面，也算转那一层 */
-  private follow(x: number, y: number, dx: number, dy: number): { fam: Family; v: [number, number] } | 'whole' | null {
+  private follow(x: number, y: number, dx: number, dy: number, hit: Hit | null): { fam: Family; v: [number, number] } | 'whole' | null {
     const h = this.hinted, a = this.path; if (!h || !a || !this.strong) return null;
-    const near = Math.max(56, Math.min(this.stage.w, this.stage.h) * 0.11); let best = near, k0 = -1;
-    for (let k = 0; k <= 1.001; k += 0.05) { const q = this.stage.screen(this.scene.world(a.at(k))), d = Math.hypot(q.x - x, q.y - y); if (d < best) { best = d; k0 = k; } }
-    if (k0 < 0) return null;
+    const { d, k: k0 } = this.nearest(x, y);
+    // 从箭头旁边、从魔方外面、从要转的那一层滑，都行。滑在别的层上，才算想转别的层
+    const mine = !hit || h.whole || h.member[hit.cell * this.poly!.n + this.scene.stateNow()[hit.cell]] === 1;
+    if (!this.easy && !mine && d > this.near) return null;
     const p = a.at(Math.min(0.9, k0)), s = this.stage.screen(this.scene.world(p)), e = this.stage.screen(this.scene.world(a.at(Math.min(0.9, k0) + 0.1))), mx = e.x - s.x, my = e.y - s.y;
-    if ((mx * dx + my * dy) / (Math.hypot(mx, my) * Math.hypot(dx, dy) || 1) < 0.55) return null;
+    if ((mx * dx + my * dy) / (Math.hypot(mx, my) * Math.hypot(dx, dy) || 1) < (d > this.near ? 0.6 : 0.45)) return null;
     if (h.whole) return 'whole';
     const fam = this.families.find(f => f.base === base(h.id) && !f.turn.whole);
     return fam ? { fam, v: this.slide(fam, p) } : null;
@@ -121,7 +131,7 @@ export class PolyAct {
     c.addEventListener('pointerdown', e => {
       if (from || !this.poly) return;
       // 手快的孩子不用等上一下转完
-      if (this.stage.moving) { if (this.mode !== 'turn' || !this.open()) return; this.stage.flush(); }
+      if (this.stage.moving && this.mode === 'turn') this.stage.flush();
       from = { id: e.pointerId, ...at(e), kind: '', dx: 0, dy: 0 };
       try { c.setPointerCapture(e.pointerId); } catch { /* 有的设备不支持，不影响 */ }
     });
@@ -130,10 +140,11 @@ export class PolyAct {
       const p = at(e); from.dx = p.x - from.x; from.dy = p.y - from.y;
       const l = Math.hypot(from.dx, from.dy);
       if (!from.kind) {
-        if (l < 11 || this.stage.moving) return;
-        if (this.mode !== 'turn' || !this.open()) { from.kind = 'whole'; return; }
+        if (l < 8) return;
+        if (this.mode !== 'turn') { from.kind = 'whole'; return; }
+        if (this.stage.moving || !this.open()) return;
         from.hit ??= this.hit(from.x, from.y);
-        const along = this.follow(from.x, from.y, from.dx, from.dy), got = along === 'whole' ? null : along ?? (from.hit && this.pick(from.hit, from.dx, from.dy));
+        const along = this.follow(from.x, from.y, from.dx, from.dy, from.hit), got = along === 'whole' ? null : along ?? (from.hit && this.pick(from.hit, from.dx, from.dy));
         if (got) {
           from.fam = got.fam; from.v = got.v;
           from.kind = [...got.fam.ids.values()].some(id => this.poly!.canTurn(this.scene.stateNow(), id)) ? 'layer' : 'dead';
@@ -153,7 +164,7 @@ export class PolyAct {
       if (f.kind === 'dead') return;
       if (f.kind === 'layer') { this.drop(cancelled, Math.hypot(f.dx, f.dy)); return; }
       if (f.kind === 'whole') { this.spin(cancelled, f.dx, f.dy); return; }
-      if (!cancelled && !this.stage.moving) this.tap(f.hit ?? this.hit(f.x, f.y));
+      if (!cancelled && !this.stage.moving) this.tap(f.hit ?? this.hit(f.x, f.y), f.x, f.y);
     };
     c.addEventListener('pointerup', e => up(e, false));
     c.addEventListener('pointercancel', e => up(e, true));
@@ -161,10 +172,12 @@ export class PolyAct {
   /** 松手：转够一点就转到底，不够就弹回去 */
   private drop(cancelled: boolean, far: number) {
     const c = this.carry; if (!c) return;
-    const sign = Math.sign(c.steps), n = Math.abs(c.steps) < 0.22 && far < 40 ? 0 : Math.max(1, Math.round(Math.abs(c.steps))) * sign;
+    const sign = Math.sign(c.steps), h = this.hinted, aimed = !!h && !h.whole && base(h.id) === c.fam.base && (Math.sign(h.angle) === sign || Math.abs(h.angle) > 179);
+    // 方向对了，轻轻一滑就够
+    const n = aimed ? (Math.abs(c.steps) < 0.08 && far < 24 ? 0 : Math.max(1, Math.round(Math.abs(c.steps))) * sign) : Math.abs(c.steps) < 0.22 && far < 40 ? 0 : Math.max(1, Math.round(Math.abs(c.steps))) * sign;
     let id = cancelled || !n ? null : c.fam.ids.get(n) ?? c.fam.ids.get(-n) ?? null;
     // 提示的是同一层、同一个方向，就按提示转到底
-    const h = this.hinted; if (id && h && !h.whole && base(h.id) === c.fam.base && (Math.sign(h.angle) === sign || Math.abs(h.angle) > 179)) id = h.id;
+    if (id && aimed) id = h.id;
     if (id) this.onTurn(id);
     this.settle();
   }
@@ -176,9 +189,10 @@ export class PolyAct {
   /** 拖空白的地方：换个方向看。拖得够远，整个魔方就转过去 */
   private spin(cancelled: boolean, dx: number, dy: number) {
     const peek = this.scene.peek, h = this.hinted, go = (id: string, steps?: { fam: Family; steps: number }) => { this.carry = steps ?? null; const before = this.scene.peek; this.scene.peek = steps ? { yaw: 0, pitch: before.pitch } : { yaw: 0, pitch: 0 }; if (steps) this.scene.pose(steps.fam.turn, steps.steps * steps.fam.unit / steps.fam.turn.angle); this.onTurn(id); if (this.carry) this.settle(); };
-    if (!cancelled && !this.stage.moving && this.mode === 'turn' && this.open()) {
+    // 正指着某一层让孩子转时，拖空白只是看看，不算转错
+    if (!cancelled && !this.stage.moving && this.mode === 'turn' && this.open() && !(this.strong && h && !h.whole)) {
       const fams = this.families.filter(f => f.turn.whole), y = fams.find(f => f.base === 'y'), x = fams.find(f => f.base === 'x');
-      if (h?.whole && Math.hypot(dx, dy) > 45) {
+      if (h?.whole && Math.hypot(dx, dy) > 28) {
         const a = this.scene.arc(h), p = this.stage.screen(this.scene.world(a.at(0.2))), q = this.stage.screen(this.scene.world(a.at(0.8)));
         if ((q.x - p.x) * dx + (q.y - p.y) * dy > 0) { go(h.id); this.ease(); return; }
       }
@@ -189,8 +203,11 @@ export class PolyAct {
   }
   private ease() { const { yaw, pitch } = this.scene.peek; if (!yaw && !pitch) return; void this.stage.animate(360, t => { const k = 1 - ease(t); this.scene.peek = { yaw: yaw * k, pitch: pitch * k }; }); }
 
-  private tap(h: Hit | null) {
-    if (!h || this.mode === 'look') return;
+  private tap(h: Hit | null, x: number, y: number) {
+    if (this.mode === 'look') return;
+    // 点箭头，也算照着箭头转
+    if (this.mode === 'turn' && this.open() && this.hinted && this.strong && this.path && this.drawn && this.nearest(x, y).d < 44) { this.onTurn(this.hinted.id); return; }
+    if (!h) return;
     if (this.mode === 'pick') { this.onCell(h.cell); return; }
     if (!this.open()) return;
     const t = this.hinted;
