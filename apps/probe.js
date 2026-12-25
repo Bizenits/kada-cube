@@ -49,7 +49,7 @@
   function picture() {
     const st = app().stage, sc = st.poly.scene, p = player(), d = p.drill, now = sc.stateNow().slice(), want = d.task.target(d.state) ?? d.state;
     const read = () => { st.frame(0); const c = document.createElement('canvas'); c.width = 400; c.height = 300; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(st.canvas, 0, 0, 400, 300); return g.getImageData(0, 0, 400, 300).data; };
-    const a = read(); sc.setState(want); const b = read(); sc.setState(now); st.frame(0);
+    sc.bare(st.poly.poly.id === 'mirror'); const a = read(); sc.setState(want); const b = read(); sc.setState(now); sc.bare(false); st.frame(0);
     let diff = 0, ink = 0; for (let i = 0; i < a.length; i += 4) { if (a[i + 3] > 200) ink++; if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 60) diff++; }
     return { diff, ink };
   }

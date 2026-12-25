@@ -121,6 +121,7 @@ ${steps ? `<ol class="steps">${steps}</ol>` : ''}
   private goal(c: Case | null, now?: State) {
     const box = this.$('.goal'), target = c && now ? c.target(now) : null; box.hidden = !target || !this.stage;
     if (!target || !this.stage) return;
+    this.$('.goal small').textContent = this.puzzle === 'mirror' && c!.focus ? '金色的要这样' : '做好是这样';
     const pic = this.stage.photo(this.puzzle, target, c!.focus, this.view(this.puzzle), this.opt.marks), g = this.$<HTMLCanvasElement>('.goal canvas').getContext('2d');
     if (g) { g.clearRect(0, 0, 260, 260); g.drawImage(pic, 0, 0); }
   }

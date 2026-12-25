@@ -104,9 +104,11 @@ export class PolyScene {
     this.pics.forEach((x, i) => {
       const a = x.geo.attributes.color as BufferAttribute, lit = !on || on.has(i);
       if (!lit && some.has(i)) { const c = x.greys.slice(); x.tint.forEach((t, k) => { if (t === f!.only!.colour) for (let j = 0; j < 3; j++) c[k * 3 + j] = x.colours[k * 3 + j]; }); a.set(c); } else a.set(lit ? x.colours : x.greys);
-      a.needsUpdate = true; for (const m of x.arts) m.visible = lit;
+      a.needsUpdate = true; for (const m of x.arts) m.visible = lit; x.group.userData.lit = lit; x.group.visible = true;
     });
   }
+  /** 镜面魔方：睡觉的块高高低低，会让人看错。参考图里只留要看的块 */
+  bare(on: boolean) { for (const x of this.pics) x.group.visible = !on || x.group.userData.lit !== false; }
   /** 把一张画贴在一面上，头朝上 */
   private sticker(shape: P2[], F: ReturnType<typeof flat>, f: Face, up: number): Mesh {
     const { right, up: top } = faceAxes(f.n.map(Math.round) as V3), pos: number[] = [], nor: number[] = [], uv: number[] = [];

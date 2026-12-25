@@ -61,7 +61,7 @@ export class Stage {
     if (old) return old;
     const lens = this.lens ??= new PolyScene(this.paper), ratio = this.gl.getPixelRatio(), out = this.paper(PHOTO, PHOTO);
     if (this.w < PHOTO || this.h < PHOTO) { this.gl.setSize(Math.max(PHOTO, this.w), Math.max(PHOTO, this.h), false); this.w = this.h = 0; }
-    lens.setPuzzle(p, view, marks); if (state) lens.setState(state); lens.focus(focus); lens.frame(PHOTO, PHOTO);
+    lens.setPuzzle(p, view, marks); if (state) lens.setState(state); lens.focus(focus); lens.bare(id === 'mirror'); lens.frame(PHOTO, PHOTO);
     this.gl.setViewport(0, 0, PHOTO, PHOTO); this.gl.render(lens.scene, lens.camera);
     this.copy(out, PHOTO * ratio);
     if (this.w) this.gl.setViewport(0, 0, this.w, this.h);
