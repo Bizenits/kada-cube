@@ -19,14 +19,16 @@ async function join() {
   }
   throw Error('接不上应用里的网页');
 }
-const run = code => new Promise((r, x) => { const id = ++count; open.set(id, m => { const v = m.result; if (m.error || v?.exceptionDetails) x(Error(JSON.stringify(m.error ?? v.exceptionDetails.exception?.description))); else r(v.result.value); }); socket.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression: code, returnByValue: true, awaitPromise: true } })); });
+const run = code => new Promise((r, x) => { if (socket.readyState !== 1) return x(Error('网页断开了')); const id = ++count; open.set(id, m => { const v = m.result; if (m.error || v?.exceptionDetails) x(Error(JSON.stringify(m.error ?? v.exceptionDetails.exception?.description))); else r(v.result.value); }); socket.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression: code, returnByValue: true, awaitPromise: true } })); });
 const once = async () => { sh('am', 'force-stop', APP); sh('am', 'start', '-W', '-n', `${APP}/.MainActivity`); await join(); for (let i = 0; i < 100 && !(await run('!!window.kadaApp')); i++) await sleep(200); await run(readFileSync(new URL('../probe.js', import.meta.url), 'utf8')); };
 
 /** 应用刚打开时网页可能重来一次，断开了就再接 */
 const launch = async () => { for (let i = 0; ; i++) { try { await once(); await sleep(1500); await run('1'); return; } catch (e) { note({ again: String(e.message) }); if (i === 3) { snap('bad-launch'); throw e; } } } };
 
 let bad = 0;
-if (job.all) {
+/** 刚装好的头一两分钟，系统可能把画面重开一次（应用自己会回到原来那一页），检查就从这一课重来，最多两次 */
+const steady = async go => { for (let i = 0; ; i++) { try { return await go(); } catch (e) { note({ again: String(e.message) }); if (i === 2) throw e; await sleep(5000); } } };
+if (job.all) await steady(async () => {
   await launch(); await run(`void __walk.start(${JSON.stringify(job)})`); let quiet = Date.now();
   for (;;) {
     const s = JSON.parse(await run('JSON.stringify({lines:__walk.take(),want:__walk.want,over:__walk.over})'));
@@ -35,8 +37,8 @@ if (job.all) {
     if (s.over) break; if (Date.now() - quiet > 180000) { bad++; note({ wrong: '三分钟没有动静' }); snap('stuck'); break; }
     await sleep(150);
   }
-}
-for (const id of job.touch ?? []) {
+});
+for (const id of job.touch ?? []) await steady(async () => {
   await launch(); await run(`void __walk.start({watch:${JSON.stringify(id)}})`); const dpr = await run('devicePixelRatio'), px = n => Math.round(n * dpr); let last = '', same = 0, swipes = 0, k = 0;
   for (;;) {
     const s = await run('__walk.sign'), [what, ...n] = s.split(' '); if (what === 'end') { if (!s.startsWith('end ok')) bad++; note({ id, touch: s, swipes }); break; }
@@ -46,7 +48,7 @@ for (const id of job.touch ?? []) {
     else await sleep(200);
   }
   snap(`touch-${id}-end`);
-}
+});
 /** 返回键、退到后台、关掉再开 */
 if (job.life) {
   const place = () => run('kadaApp.place'), key = k => sh('input', 'keyevent', k); await launch();
