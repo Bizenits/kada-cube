@@ -1,7 +1,7 @@
 """把 .cache/lines.json 里的每一句录成老师的声音，打成几个包：public/voice/*.mp3 和 src/ui/clips.json。
 
 声音来自开源模型 Kokoro v1.1 中文版（Apache-2.0）。先准备好：
-  pip install onnxruntime soundfile numpy addict ordered-set pypinyin-dict pypinyin cn2an jieba "misaki==0.9.4"
+  pip install onnx onnxruntime soundfile numpy addict ordered-set pypinyin-dict pypinyin cn2an jieba "misaki==0.9.4"
   下载 kokoro-multi-lang-v1_1（sherpa-onnx 的 tts-models），解开，用 KOKORO 指过去
 录音：python3 scripts/voice.py say 0 3 （第 0 份，共 3 份，可以同时跑）
 打包：python3 scripts/voice.py pack
@@ -30,17 +30,33 @@ def norm(t):
     return t if re.search(r'[。？！]$', t) else t.rstrip('，、：') + '。'
 
 
-name = lambda t: hashlib.sha1(f'{VOICE}|{t}'.encode()).hexdigest()[:16]
+name = lambda t: hashlib.sha1(f'{VOICE}|2|{t}'.encode()).hexdigest()[:16]
 lines = lambda: json.loads((ROOT / '.cache' / 'lines.json').read_text())
 # 小孩子的课说慢一点
 pace = lambda pack: 0.93 if pack in 'c1234' else 1.02
+
+
+# 模型会把一句话的头一格和最后一个字拖到 0.8 秒，听起来像多念了一个字。给每个音的长度加个上限（一格 25 毫秒）
+HEAD, TAIL = 14, 7
+
+
+def capped(path):
+    import onnx
+    m = onnx.load(str(path)); g = m.graph; dur = '/Clip_output_0'
+    at = next(i for i, x in enumerate(g.node) if dur in x.output)
+    for x in g.node:
+        for i, a in enumerate(x.input):
+            if a == dur: x.input[i] = 'dur_capped'
+    g.input.append(onnx.helper.make_tensor_value_info('cap', onnx.TensorProto.FLOAT, [None]))
+    g.node.insert(at + 1, onnx.helper.make_node('Min', [dur, 'cap'], ['dur_capped']))
+    return m.SerializeToString()
 
 
 def say(k, n):
     import numpy as np, onnxruntime as ort, soundfile as sf
     from misaki import zh
     home = Path(os.environ['KOKORO']); opt = ort.SessionOptions(); opt.intra_op_num_threads = int(os.environ.get('TH', '1'))
-    net = ort.InferenceSession(str(home / 'model.onnx'), opt); who = net.get_modelmeta().custom_metadata_map['speaker_names'].split(',')
+    net = ort.InferenceSession(capped(home / 'model.onnx'), opt); who = net.get_modelmeta().custom_metadata_map['speaker_names'].split(',')
     style = np.fromfile(home / 'voices.bin', dtype=np.float32).reshape(len(who), 510, 1, 256)[who.index(VOICE)]
     ids = {}
     for l in (home / 'tokens.txt').read_text().split('\n'):
@@ -51,7 +67,8 @@ def say(k, n):
         if to.exists(): continue
         p = g2p(norm(o['text']))[0]
         for a, b in SOUND: p = p.replace(a, b)
-        t = [ids[c] for c in p]; a = net.run(None, {'tokens': np.array([[0, *t, 0]], dtype=np.int64), 'style': style[min(len(t), 509)], 'speed': np.array([pace(o['pack'])], dtype=np.float32)})[0]
+        t = [ids[c] for c in p]; cap = np.full(len(t) + 2, 99, np.float32); cap[0] = HEAD; cap[len(p.rstrip('.!?,;: '))] = TAIL
+        a = net.run(None, {'cap': cap, 'tokens': np.array([[0, *t, 0]], dtype=np.int64), 'style': style[min(len(t), 509)], 'speed': np.array([pace(o['pack'])], dtype=np.float32)})[0]
         # 去掉头尾的空白，音量统一
         loud = np.flatnonzero(np.abs(a) > 0.012); a = a[max(0, loud[0] - 900):loud[-1] + 3000]
         body = a[np.abs(a) > 0.02]; a = a * min(0.115 / np.sqrt(np.mean(body ** 2)), 0.95 / np.abs(a).max())

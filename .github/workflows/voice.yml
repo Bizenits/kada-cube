@@ -15,7 +15,7 @@ jobs:
       - uses: actions/setup-python@v6
         with: { python-version: '3.12' }
       - run: npm ci && LINES=1 SHOTS=1 npx vitest run scripts/lines.test.ts
-      - run: pip install onnxruntime soundfile numpy addict ordered-set pypinyin-dict "misaki[zh]==0.9.4"
+      - run: pip install onnx onnxruntime soundfile numpy addict ordered-set pypinyin-dict "misaki[zh]==0.9.4"
       - run: |
           curl -sSfL --retry 5 -o k.tar.bz2 https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-multi-lang-v1_1.tar.bz2
           mkdir -p .cache/kokoro && tar xjf k.tar.bz2 -C .cache/kokoro --strip-components 1
