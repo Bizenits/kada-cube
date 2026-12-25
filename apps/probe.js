@@ -105,7 +105,7 @@
     const st = app().stage, slow = st.animate.bind(st); st.animate = (ms, f) => slow(ms / job.speed, f);
     const say = app().voice.say.bind(app().voice); app().voice.say = (t, q) => { said.push(t); return say(t, q); }; if (job.speed > 2) app().voice.on = app().sound.on = false;
     log({ device: navigator.userAgent, size: [innerWidth, innerHeight], dpr: devicePixelRatio, voice: app().voice.ready, shell: document.documentElement.className });
-    if (job.pages) { await sleep(1500); await shot('home'); for (const g of ['gallery', 'parent']) { $(`[data-go=${g}]`).click(); await sleep(1200); for (const c of document.querySelectorAll('[data-photo]')) { const why = blank(c); if (why) log({ wrong: `${g} 的小图 ${c.dataset.photo} ${why}` }); } await shot(g); } $('[data-go=home]').click(); }
+    if (job.pages) { await sleep(1500); await shot('home'); for (const g of ['gallery', 'parent']) { $(`[data-go=${g}]`).click(); await sleep(1200); const t0 = Date.now(), pics = [...document.querySelectorAll('[data-photo]')]; while (pics.some(blank) && Date.now() - t0 < 30000) await sleep(200); if (pics.length) log({ pics: pics.length, ms: Date.now() - t0 + 1200 }); for (const c of pics) { const why = blank(c); if (why) log({ wrong: `${g} 的小图 ${c.dataset.photo} ${why}` }); } await shot(g); } $('[data-go=home]').click(); }
     for (const id of job.all) { try { await lesson(id); } catch (e) { log({ id, wrong: String(e.message || e) }); await shot(`bad-${id}`); } app().show('home'); await frame(); }
   }
   /** 告诉外面现在该做什么、在哪里。安卓从外面读，苹果写进一个文件 */
