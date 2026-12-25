@@ -3,6 +3,8 @@ import type { State } from '../src/poly/engine.ts';
 import { poly } from '../src/poly/puzzles.ts';
 import { algCase, demoCase, faceCase, parse, posed, same, songCase, solveCase, songsOf, type Case, type Task } from '../src/tutorial/model.ts';
 import { LESSONS, LEVELS } from '../src/tutorial/levels/index.ts';
+import { method } from '../src/tutorial/methods.ts';
+import { look } from '../src/tutorial/plan.ts';
 import { dice } from './dice.ts';
 
 /** 照着提示一步一步做到好。每走一下都核对：说“做好了”的时候，画面必须和目标图一样 */
@@ -43,4 +45,13 @@ for (const level of LEVELS) describe(`第 ${level.n} 级`, () => {
     for (const t of l.tasks) run(l.puzzle, t, l.id);
   }, 30000);
   it('考核', () => { for (const t of level.exam.tasks) run(level.exam.puzzle, t, '考核'); }, 60000);
+});
+
+it('四阶拼白色中心：题目摆出来就看得见，照提示做完白色在上面', () => {
+  const t = LESSONS.find(l => l.id === '7-7')!.tasks[0] as Parameters<typeof solveCase>[1], p = poly('cube4');
+  for (let seed = 1; seed <= 6; seed++) {
+    const c = solveCase('cube4', t, dice(seed)); let s = c.start;
+    for (let i = 0; i < 30 && !c.goal(s); i++) s = p.run(s, c.think(s)!.flatMap(g => g.ids));
+    expect(c.goal(s)).toBe(true); expect(method('cube4')[0].top!(look(p, s))).toBe(true);
+  }
 });

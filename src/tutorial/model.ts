@@ -159,6 +159,8 @@ export function solveCase(puzzle: string, t: Extract<Task, { kind: 'solve' }>, r
     if (t.song && !plan.acts.some(a => a.song && t.song!.split(' ').includes(a.song))) continue;
     const size = t.max || t.last ? solveTo(p, list, s, to + 1).moves.length : 0;
     if (t.max && size > t.max) { if (size < best) { best = size; start = s; } continue; }
+    // 拼好以后要看得见：先把整个魔方拿好，让做好的那面朝上
+    const top = ch[to].top; if (top) { const held = ['', 'x2', 'x', "x'", 'z', "z'"].map(w => p.run(s, split(w))).find(u => top(look(p, solveTo(p, list, u, to + 1).state))); if (!held) continue; s = held; }
     start = s; break;
   }
   if (!start) throw new Error(`${puzzle} 出不了题：${t.ask}`);

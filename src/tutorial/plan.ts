@@ -25,6 +25,8 @@ export interface Chapter {
   acts: readonly Act[];
   /** 这一步的主角。只有学过的主角有颜色，别的先变灰；不写就全部有颜色 */
   mine?: readonly number[];
+  /** 做好的那面朝上，看得见 */
+  top?(v: View): boolean;
   /** 从这一步起，只看新的主角（四阶合好棱以后，当三阶重新开始） */
   fresh?: boolean;
   /** 这几块只看一种颜色（比如楼顶只看黄色） */

@@ -171,7 +171,7 @@ function cube4(): Chapter[] {
   const chaptersBefore = [(v: View) => on(v, DOWN, DOWN) === 4, (v: View) => on(v, UP, UP) === 4, (v: View) => sideScore(p, v, side) === 16];
   const rows = (v: View) => sideScore(p, v, side);
   return [
-    { id: 'white', total: 4, mine: whites, score: best, acts: [...Ut, ...Y, ...each('F F2 R R2'), act('F\''), act("R'"), act("L'"), act('L'), ...wide], cells: whites },
+    { id: 'white', total: 4, mine: whites, score: best, acts: [...Ut, ...Y, ...each('F F2 R R2'), act('F\''), act("R'"), act("L'"), act('L'), ...wide], cells: whites, top: v => on(v, DOWN, UP) === 4 },
     { id: 'yellow', total: 4, mine: yellows, score: v => (on(v, DOWN, DOWN) === 4 ? on(v, UP, UP) : 0), acts: [act('x2'), ...Ut, ...Y, ...each("F F' F2"), act("Rw U Rw'"), act("Rw U' Rw'"), act("Rw U2 Rw'"), act("Lw' U Lw"), act("Lw' U' Lw"), act("Lw' U2 Lw")], cells: [...whites, ...yellows] },
     { id: 'sides', total: 16, mine: side, score: rows, acts: [...Y, ...each("Uw Uw' F F' F2"), ...["Uw F Uw'", "Uw F' Uw'", "Uw F2 Uw'", "Uw' F Uw", "Uw' F' Uw", "Uw' F2 Uw", 'Uw2 F Uw2', 'Uw2 F2 Uw2'].map(x => act(x, 'lend'))], cells: p.centres },
     { id: 'pairs', total: 12, mine: wings, score: pairs, acts: [...Y, ...Ut, ...face, ...each('D D\' D2 R2 L2 B B\' B2 x z'), act("Uw' R U R' F R' F' R Uw", 'pair'), act("Uw' R F' U R' F Uw", 'pair2')], direct: joinPairs },
