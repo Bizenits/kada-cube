@@ -1,0 +1,23 @@
+{"id":"1-1","touch":"end ok","swipes":5}
+{"id":"1-4","touch":"end ok","swipes":3}
+{"id":"2-3","touch":"end ok","swipes":4}
+{"id":"2-6","touch":"end ok","swipes":10}
+{"id":"3-1","touch":"end ok","swipes":2}
+{"id":"3-5","touch":"end ok","swipes":19}
+{"id":"4-3","touch":"end ok","swipes":12}
+{"id":"5-2","touch":"end ok","swipes":31}
+{"id":"6-4","touch":"end ok","swipes":66}
+{"id":"7-4","touch":"end ok","swipes":4}
+{"id":"8-3","touch":"end ok","swipes":18}
+{"id":"9-7","touch":"end ok","swipes":77}
+{"life":"朗读可用","ok":true}
+{"life":"上课时屏幕常亮","ok":true}
+{"life":"示范开始了","ok":true}
+{"life":"退到后台，示范停下，回来还在同一页","ok":true}
+{"life":"转过屏幕，还在同一页","ok":true}
+{"life":"返回键回到课程表","ok":true}
+{"life":"关掉再开，记得上到哪一课","ok":false}
+{"life":"接着上，回到那一页","ok":false}
+{"life":"课程表里按返回，离开应用","ok":true}
+{"life":"没有联网权限","ok":true}
+{"bad":2}
