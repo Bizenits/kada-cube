@@ -18,9 +18,9 @@ import { Sound, Voice } from './voice.ts';
 type Place = 'home' | 'gallery' | 'parent' | 'play';
 const MARK = `<svg viewBox="0 0 30 30" aria-hidden="true"><path d="M15 2L27 9V21L15 28L3 21V9Z" fill="#1d2740"/><path d="M15 4.6L24.6 10.2L15 15.8L5.4 10.2Z" fill="#ffd21f"/><path d="M4.8 11.6L14 17V26L4.8 20.6Z" fill="#2fae4d"/><path d="M25.2 11.6L16 17V26L25.2 20.6Z" fill="#ff8a1f"/></svg>`;
 
-/** 课程表上，这一课的小图：第一个示范开始时的样子 */
+/** 课程表上，这一课的小图：第一个示范开始时的样子；从还原好的开始，就画转到一半的样子 */
 function shotOf(l: Lesson): [string, State | null, Focus | null] {
-  const d = l.demos[0]; if (d) { const c = demoCase(l.puzzle, d); return [l.puzzle, c.start, c.focus]; }
+  const d = l.demos[0]; if (d) { const c = demoCase(l.puzzle, d), p = poly(l.puzzle), ids = c.groups.flatMap(g => g.ids); return p.solved(c.start) ? [l.puzzle, p.run(c.start, ids.slice(0, Math.ceil(ids.length / 2))), null] : [l.puzzle, c.start, c.focus]; }
   const k = l.talks[0]; return [l.puzzle, posed(l.puzzle, k), focusOf(poly(l.puzzle), k.lit)];
 }
 

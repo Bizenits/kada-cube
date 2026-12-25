@@ -122,7 +122,9 @@ export class Player {
     box.innerHTML = ids.map(id => `<button data-key="${id}" aria-label="${stepWord(p.id, id) || notation(p.id, id)}">${icons ? mini(p, this.view(p.id), id) : ''}<b>${kid ? '' : notation(p.id, id)}</b></button>`).join('');
   }
   private pictures = 0;
-  /** 自动检查时关掉：做对以后不自己出下一题 */
+  /** 示范自己开始的时刻 */
+  private began = -1e9;
+  /** 自动检查时关掉：示范不自己开始，做对以后不自己出下一题 */
   auto = true;
   private goal(c: Case | null, now?: State) {
     const turn = ++this.pictures, box = this.$('.goal'), target = c && now ? c.target(now) : null; box.hidden = !target || !this.stage;
@@ -155,7 +157,7 @@ export class Player {
       html: `<div class="tape"><button data-do="first" aria-label="从头看">${ICONS.first}</button><button data-do="less" aria-label="退一步">${ICONS.back}</button><button data-do="play" class="big"></button><button data-do="more" aria-label="走一步">${ICONS.next}</button></div><div class="strip"></div>
 ${setup && setup.length <= 24 ? `<details class="mine"><summary>拿真魔方一起做</summary><p>先把真魔方还原好，再照这个顺序转，就和屏幕上一样了：</p><p class="moves">${setup.map(x => notation(l.puzzle, x)).join(' ')}</p></details>` : ''}`,
     });
-    this.scene(); const run = this.run, m = this.demo; void Promise.all([this.say(d.title), wait(700)]).then(() => { if (run === this.run && m === this.demo && !m.playing && m.at === 0) void this.play(); });
+    this.scene(); const run = this.run, m = this.demo; void Promise.all([this.say(d.title), wait(700)]).then(() => { if (this.auto && run === this.run && m === this.demo && !m.playing && m.at === 0) { this.began = performance.now(); void this.play(); } });
   }
   /** 示范走到这里，字幕、步骤条和小人都对上 */
   private scene(speak = false) {
@@ -182,6 +184,8 @@ ${setup && setup.length <= 24 ? `<details class="mine"><summary>拿真魔方一�
   }
   private async play() {
     const m = this.demo; if (!m) return;
+    // 刚自己开始，手指也正好按下来：那是想看，不是想停
+    if (m.playing && performance.now() - this.began < 700) return;
     if (m.playing) { m.playing = false; this.run++; this.voice.hush(); this.scene(); return; }
     if (m.at === m.ids.length) { m.at = 0; this.stage?.poly.show(m.start); }
     m.playing = true; const run = ++this.run, live = () => run === this.run && this.demo === m, slow = this.opt.slow && this.course.level < 8, starts = new Set<number>(); let n = 0; for (const g of m.groups) { starts.add(n); n += g.ids.length; }
