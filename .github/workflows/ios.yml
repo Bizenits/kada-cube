@@ -1,0 +1,101 @@
+name: 打包并检查苹果应用
+on:
+  pull_request: { paths: ['apps/ios/**', 'apps/probe.js', 'src/**', 'index.html', 'package*.json', 'vite.config.ts', '.github/workflows/ios.yml'] }
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: 'ios-${{ github.ref }}', cancel-in-progress: true }
+env: { KADA_BUILD: '${{ github.run_number }}' }
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci && npm run build
+      - uses: actions/upload-artifact@v5
+        with: { name: web, path: dist }
+
+  ios:
+    needs: web
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v5
+        with: { name: web, path: dist }
+      - name: 打包没有签名的 IPA
+        working-directory: apps/ios
+        run: |
+          xcodebuild -version
+          xcodebuild -project Kada.xcodeproj -target Kada -configuration Release -sdk iphoneos SYMROOT=$PWD/build CURRENT_PROJECT_VERSION=$KADA_BUILD CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= build | tail -40
+          mkdir -p ../../out/Payload && cp -R build/Release-iphoneos/Kada.app ../../out/Payload/
+          cd ../../out && zip -qry kada-unsigned.ipa Payload && rm -r Payload && unzip -l kada-unsigned.ipa && lipo -archs ../apps/ios/build/Release-iphoneos/Kada.app/Kada && plutil -p ../apps/ios/build/Release-iphoneos/Kada.app/Info.plist
+      - uses: actions/upload-artifact@v5
+        with: { name: ios, path: out }
+      - name: 打包给模拟器检查的版本
+        working-directory: apps/ios
+        run: |
+          xcodebuild -project Kada.xcodeproj -scheme Kada -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath sim CODE_SIGNING_ALLOWED=NO build-for-testing | tail -30
+          tar czf ../../sim.tgz sim/Build/Products
+      - uses: actions/upload-artifact@v5
+        with: { name: ios-sim, path: sim.tgz }
+
+  ios-check:
+    needs: ios
+    runs-on: macos-15
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: 'pro-land', like: 'iPad Pro 13|iPad Air 13', turn: landscape, job: '{"all":["1-1","1-2","1-3","1-4","2-1","2-2","2-3","2-4","2-5","2-6","3-1","3-2","3-3","3-4","3-5","3-6","3-7","3-8","3-9","4-1","4-2","4-3","4-4","4-5","4-6","4-7","4-8"],"speed":6,"each":true,"pages":true}' }
+          - { name: 'pad-land', like: 'iPad \(|iPad mini', turn: landscape, job: '{"all":["5-1","5-2","5-3","5-4","5-5","5-6","5-7","5-8","5-9","5-10","5-11","5-12","6-1","6-2","6-3","6-4","6-5","6-6","6-7","6-8","6-9","6-10","6-11","6-12","6-13","6-14"],"speed":8}' }
+          - { name: 'pad-port', like: 'iPad \(|iPad mini', turn: '', job: '{"all":["1-2","3-5","4-4","6-14","7-1","7-2","7-3","7-4","7-5","7-6","7-7","7-8","7-9","7-10","7-11","7-12","8-1","8-2","8-3","8-4","8-5","8-6","8-7","8-8","8-9","8-10","9-1","9-2","9-3","9-4","9-5","9-6","9-7","9-8","9-9","9-10"],"speed":8,"pages":true}' }
+          - { name: 'touch', like: 'iPad \(|iPad mini', touch: '1-1,1-4,2-3,2-6,3-1,3-5,4-3,5-2,6-3,7-4,8-3,9-7' }
+          - { name: 'phone', like: 'iPhone', turn: '', job: '{"all":["1-2","3-5","5-2","6-8","9-6"],"speed":6,"each":true,"pages":true}' }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v5
+        with: { name: ios-sim }
+      - name: 打开模拟器
+        run: |
+          tar xzf sim.tgz -C apps/ios; mkdir -p shots
+          id=$(xcrun simctl list devices available -j | python3 -c "import json,re,sys; d=json.load(sys.stdin)['devices']; a=[x for k in sorted(d) for x in d[k] if 'iOS' in k and re.search(r'''${{ matrix.like }}''',x['name'])]; print(a[-1]['udid']); print(a[-1]['name'],file=sys.stderr)")
+          echo "id=$id" >> $GITHUB_ENV; xcrun simctl boot $id; xcrun simctl bootstatus $id | tail -1
+          xcrun simctl status_bar $id override --time 9:41 || true
+          xcrun simctl install $id apps/ios/sim/Build/Products/Debug-iphonesimulator/Kada.app
+      - name: 上课
+        if: matrix.job
+        run: node apps/ios/check.mjs $id shots '${{ matrix.job }}' ${{ matrix.turn }}
+      - name: 用真的触摸上课
+        if: matrix.touch
+        run: |
+          x=$(ls apps/ios/sim/Build/Products/*.xctestrun)
+          TEST_RUNNER_KADA_PROBE=$PWD/apps/probe.js TEST_RUNNER_KADA_LESSONS=${{ matrix.touch }} xcodebuild test-without-building -xctestrun "$x" -destination "id=$id" -resultBundlePath shots/touch.xcresult | grep -vE '^\s+t =' | tail -60; code=${PIPESTATUS[0]}
+          xcrun xcresulttool export attachments --path shots/touch.xcresult --output-path shots/touch || true; rm -rf shots/touch.xcresult; exit $code
+      - if: always()
+        uses: actions/upload-artifact@v5
+        with: { name: 'ios-${{ matrix.name }}', path: shots }
+
+  # 安装包和截图放在 check-ios 分支上，每次都换成最新的一份
+  collect:
+    needs: [ios, ios-check]
+    if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - uses: actions/download-artifact@v5
+        with: { path: all }
+      - run: |
+          npm ci && node apps/collect.mjs all results && du -sh results
+          cd results && git init -qb check-ios && git add -A
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "第 ${{ github.run_number }} 次打包和检查的结果（自动生成）"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" check-ios

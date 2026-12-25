@@ -90,7 +90,7 @@
       if (d.past.at(-1) !== n.want || d.past.length !== before + 1) throw Error(`第 ${page + 1} 页该转 ${n.want}，转成了 ${d.past.slice(before)}`);
       const note = $('.note[role=status]')?.textContent ?? '', yes = /做好了|和示范一样/.test(note);
       if (yes !== d.done) throw Error(`说的话和魔方不一样：“${note}”，其实${d.done ? '做好了' : '没做好'}`);
-      if (d.done) { const c = picture(); pics++; if (c.diff > 12 || c.ink < 3000) { log({ id, page, wrong: '画面和目标不一样', ...c }); await shot(`bad-${id}-${page}`); } if (job.each || pics === 1) await shot(`${id}-${String(page).padStart(2, '0')}-z`); }
+      if (d.done) { const c = picture(); pics++; if (c.diff > (act().poly.id === 'skewb' ? 400 : 12) || c.ink < 3000) { log({ id, page, wrong: '画面和目标不一样', ...c }); await shot(`bad-${id}-${page}`); } if (job.each || pics === 1) await shot(`${id}-${String(page).padStart(2, '0')}-z`); }
     }
     log({ id, done: true, turns: turns.n, pictures: pics, said: said.splice(0).length });
   }

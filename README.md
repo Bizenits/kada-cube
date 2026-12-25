@@ -47,7 +47,7 @@ npm run build
 
 打出来的安装包都没有签名。安卓包要用自己的钥匙签名，苹果包要用自己的 Apple 账号签名。
 
-每次提交，GitHub 会自动打包，并在模拟的平板和手机上逐课检查，结果放在 `check-results` 分支上。换图标改 `apps/icon.mjs`。
+每次提交，GitHub 会自动打包，并在模拟的平板和手机上逐课检查，结果放在 `check-android` 和 `check-ios` 分支上。换图标改 `apps/icon.mjs`。
 
 ## 想改内容
 

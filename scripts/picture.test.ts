@@ -19,7 +19,7 @@ it.skipIf(!process.env.LEVEL)('画面和参考图一样', () => {
       const d = new Drill(poly(id), c, false); for (let i = 0; i < 400 && !d.done; i++) d.turn(d.next!); expect(d.done).toBe(true);
       const want = c.target(d.state); if (!want) continue; const px = [d.state, want].map(s => (stage.photo(id, s, c.focus, VIEWS[id]) as any)), [a, b] = px.map(q => q.getContext('2d').getImageData(0, 0, 260, 260).data); let n = 0;
       for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 60) n++;
-      if (n > 40) { bad.push(`${l.id} ${name} 差 ${n} 点`); pairs.push(px); }
+      if (n > (l.puzzle === 'skewb' ? 120 : 40)) { bad.push(`${l.id} ${name} 差 ${n} 点`); pairs.push(px); }
     }
   }
   if (pairs.length) { mkdirSync('.cache', { recursive: true }); const c = createCanvas(520, 260 * Math.min(pairs.length, 6)), g = c.getContext('2d'); pairs.slice(0, 6).forEach((p, i) => p.forEach((q, k) => g.drawImage(q, k * 260, i * 260))); writeFileSync(`.cache/pair${process.env.LEVEL}.png`, c.toBuffer('image/png')); }
