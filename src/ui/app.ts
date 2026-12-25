@@ -65,7 +65,8 @@ export class App {
   private photos() {
     const run = ++this.run, list = [...this.el.querySelectorAll<HTMLCanvasElement>('[data-photo]')];
     const some = () => { if (run !== this.run || !this.stage) return; for (const c of list.splice(0, 2)) { const id = c.dataset.photo!; c.getContext('2d')?.drawImage(this.stage.photo(id, null, null, VIEWS[id]), 0, 0); } if (list.length) requestAnimationFrame(some); };
-    some();
+    // 先让字出来，再慢慢画图：旧平板第一次画立体的东西要等一会儿
+    requestAnimationFrame(() => setTimeout(some));
   }
 
   private open(course: Course, done: () => string, next: () => Lesson | null = () => null, turned?: (at: number, of: number) => void) {

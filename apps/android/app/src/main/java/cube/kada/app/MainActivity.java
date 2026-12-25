@@ -105,7 +105,7 @@ public class MainActivity extends Activity {
         cover = new View(this); cover.setBackgroundResource(R.drawable.launch);
         root.addView(cover, new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
-        root.postDelayed(this::uncover, 6000);
+        root.postDelayed(this::uncover, 20000);
         web.loadUrl(HOME);
     }
     private void uncover() { final View c = cover; cover = null; if (c != null) c.animate().alpha(0).setDuration(200).withEndAction(() -> ((FrameLayout) c.getParent()).removeView(c)); }
