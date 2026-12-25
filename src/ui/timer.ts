@@ -36,7 +36,7 @@ export class Timer {
   halt() { if (this.running) { this.stop(); this.draw(); } }
   private draw() {
     const avg = average(this.times), full = this.times.length >= 5;
-    this.el.innerHTML = this.running ? `<button class="clock run" data-do="time" aria-label="停">0.00</button><p>做完了，点一下数字就停</p>`
+    this.el.innerHTML = this.running ? `<button class="clock run" data-do="time" aria-label="停">0.00</button><p>做完了，点一下数字就停下</p>`
       : `<p class="mix"><small>先照这个打乱，白色朝下、绿色朝前</small>${this.scramble}</p><button class="clock" data-do="time" aria-label="开始计时">${this.times.length ? show(this.times.at(-1)!) : '0.00'}</button><p>${full ? '点一下，重新做五次' : '看好了，点一下数字就开始'}</p>
 <ol class="laps">${Array.from({ length: 5 }, (_, i) => `<li>${this.times[i] === undefined ? '' : show(this.times[i])}</li>`).join('')}</ol>${avg === null ? '' : `<p class="avg">平均 <b>${show(avg)}</b> 秒，目标是 ${this.goal} 秒以内</p>`}${this.times.length ? '<button class="text" data-do="drop">删掉最后一次</button>' : ''}`;
   }
