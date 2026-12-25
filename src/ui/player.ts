@@ -34,6 +34,8 @@ export function slidesOf(l: Lesson, before?: Lesson): Slide[] {
 }
 // 复习时一样一题；只有计时的课，就再计一次
 export const tasksOnly = (puzzle: string, tasks: readonly Task[], one: boolean): Slide[] => tasks.filter(t => !one || t.kind !== 'timer' || tasks.every(x => x.kind === 'timer')).map(task => ({ step: 4, kind: 'task', task, on: task.on ?? puzzle, count: one ? 1 : 'count' in task ? task.count ?? 1 : 1 }));
+/** 下一页是什么，按钮上就写什么 */
+const NEXT: Partial<Record<Slide['kind'], string>> = { demo: '看老师做', follow: '我来转', task: '自己做', ask: '说一说', book: '公式表' };
 const wait = (ms: number) => new Promise<void>(r => setTimeout(r, ms));
 const small = (n: number) => n <= 2;
 
@@ -57,19 +59,19 @@ export class Player {
   private call: string | null = null;
 
   constructor(private el: HTMLElement, private stage: Stage | null, private voice: Voice, private sound: Sound, readonly course: Course, private opt: Options, private rng = Math.random) {
-    const c = course, steps = c.mode === 'lesson' ? STEPS.map((s, i) => (c.slides.some(x => x.step === i) ? `<li data-step="${i}"><button data-jump="${c.slides.findIndex(x => x.step === i)}">${s}</button></li>` : '')).join('') : '';
-    this.el.innerHTML = `<header><button class="text back" data-do="close">${ICONS.back}<span>${c.mode === 'free' ? '图鉴' : '课程表'}</span></button><div class="name"><small>${c.kicker}</small><b>${opt.t(c.title)}</b></div><button class="icon" data-do="sound" aria-label="声音" aria-pressed="${opt.sound}">${opt.sound ? ICONS.sound : ICONS.mute}</button></header>
-${steps ? `<ol class="steps">${steps}</ol>` : ''}
-<div class="board"><div class="view"><div class="slot"></div><div class="goal" hidden><small>做好是这样</small><img src="${EMPTY}" alt="" draggable="false" width="260" height="260"></div><div class="hand">${HAND}</div><div class="pad"></div><button class="text keys" data-do="keys">${ICONS.keys}<span>用按钮转</span></button></div>
-<div class="desk" data-size="${small(c.level) ? 'big' : ''}"><div class="page"></div></div></div>
-<footer><button data-do="prev">${ICONS.back}<span>上一页</span></button><span class="count"></span><button data-do="next" class="main"><span>下一页</span>${ICONS.next}</button></footer>`;
+    const c = course, steps = c.mode === 'lesson' ? STEPS.map((s, i) => (c.slides.some(x => x.step === i) ? `<li data-step="${i}"><button data-jump="${c.slides.findIndex(x => x.step === i)}">${s}<i></i></button></li>` : '')).join('') : '';
+    this.el.innerHTML = `<header><button class="round" data-do="close" aria-label="${c.mode === 'free' ? '回图鉴' : '回课程表'}">${ICONS.close}</button><div class="name"><small>${c.kicker}</small><b>${opt.t(c.title)}</b></div>${steps ? `<ol class="steps">${steps}</ol>` : ''}<button class="round" data-do="sound" aria-label="声音" aria-pressed="${opt.sound}">${opt.sound ? ICONS.sound : ICONS.mute}</button></header>
+<div class="board"><div class="view"><div class="slot"></div><button class="goal" data-do="zoom" hidden aria-label="把参考图放大"><small>做好是这样</small><img src="${EMPTY}" alt="" draggable="false" width="260" height="260"></button><div class="hand">${HAND}</div><div class="cheer" aria-hidden="true">${'<i></i>'.repeat(14)}</div><div class="pad"></div><button class="keys" data-do="keys">${ICONS.keys}<span>用按钮转</span></button></div>
+<div class="side"><button class="hear" data-do="hear" aria-label="再听一遍">${ICONS.sound}<span>再听一遍</span></button><div class="desk" data-size="${small(c.level) ? 'big' : ''}"><div class="page"></div></div>
+<footer><button data-do="prev" class="round" aria-label="上一页">${ICONS.back}</button><span class="count"></span><button data-do="next" class="main"><span></span>${ICONS.next}</button></footer></div></div>`;
+    voice.onLine = (_t, on) => { this.el.querySelector('.hear')?.classList.toggle('on', on); };
     if (stage) {
       this.$('.slot').append(stage.canvas);
       stage.poly.onTurn = id => { void this.turn(id); };
       stage.poly.onCell = cell => this.pick?.(cell);
       stage.poly.open = () => !this.busy;
     } else this.$('.slot').innerHTML = '<p class="sorry">这个浏览器画不出立体魔方。请换一个新一点的浏览器打开。</p>';
-    this.pad = small(c.level) && c.mode !== 'free';
+    this.pad = small(c.level) && c.mode !== 'free'; if (stage) stage.poly.easy = small(c.level);
     this.go(0);
   }
   private $<T extends HTMLElement = HTMLElement>(s: string) { return this.el.querySelector<T>(s)!; }
@@ -87,11 +89,11 @@ ${steps ? `<ol class="steps">${steps}</ol>` : ''}
     this.run++; this.voice.hush(); this.timer?.stop(); this.timer = null; this.demo = null; this.drill = null; this.pick = null; this.call = null; this.busy = false; this.helped = 0;
     this.at = Math.max(0, Math.min(this.course.slides.length - 1, i));
     const s = this.now = this.course.slides[this.at]; this.won = 0; this.lastFace = null;
-    for (const li of this.el.querySelectorAll<HTMLElement>('.steps li')) { const k = Number(li.dataset.step); li.className = k === s.step ? 'now' : this.course.slides.some(x => x.step === k) && this.course.slides.findIndex(x => x.step === k) < this.at ? 'past' : ''; if (k === s.step) li.querySelector('button')!.setAttribute('aria-current', 'step'); else li.querySelector('button')!.removeAttribute('aria-current'); }
+    for (const li of this.el.querySelectorAll<HTMLElement>('.steps li')) { const k = Number(li.dataset.step); li.style.setProperty('--k', String(k === s.step ? (this.course.slides.slice(0, this.at + 1).filter(x => x.step === k).length) / this.course.slides.filter(x => x.step === k).length : 0)); li.className = k === s.step ? 'now' : this.course.slides.some(x => x.step === k) && this.course.slides.findIndex(x => x.step === k) < this.at ? 'past' : ''; if (k === s.step) li.querySelector('button')!.setAttribute('aria-current', 'step'); else li.querySelector('button')!.removeAttribute('aria-current'); }
     this.opt.turned?.(this.at, this.course.slides.length);
     this.$('.count').textContent = this.course.slides.length > 1 ? `${this.at + 1} / ${this.course.slides.length}` : '';
     this.$<HTMLButtonElement>('[data-do=prev]').disabled = this.at === 0;
-    const last = this.at === this.course.slides.length - 1; this.$('[data-do=next]').hidden = last; this.$('[data-do=next]').classList.remove('ready');
+    const last = this.at === this.course.slides.length - 1; this.$('[data-do=next]').hidden = last; this.$('[data-do=next]').classList.remove('ready'); this.$('[data-do=next] span').textContent = last ? '' : NEXT[this.course.slides[this.at + 1].kind] ?? '下一页'; this.calm(); this.$('.goal').classList.remove('zoom'); this.$('.view').classList.remove('party');
     this.el.dataset.kind = s.kind === 'task' ? s.task.kind : s.kind; this.$('footer').hidden = this.course.mode === 'free';
     this.goal(null); this.alone(false); this.hint(null);
     this.$('.desk').scrollTop = 0;
@@ -120,6 +122,8 @@ ${steps ? `<ol class="steps">${steps}</ol>` : ''}
     box.innerHTML = ids.map(id => `<button data-key="${id}" aria-label="${stepWord(p.id, id) || notation(p.id, id)}">${icons ? mini(p, this.view(p.id), id) : ''}<b>${kid ? '' : notation(p.id, id)}</b></button>`).join('');
   }
   private pictures = 0;
+  /** 自动检查时关掉：做对以后不自己出下一题 */
+  auto = true;
   private goal(c: Case | null, now?: State) {
     const turn = ++this.pictures, box = this.$('.goal'), target = c && now ? c.target(now) : null; box.hidden = !target || !this.stage;
     if (!target || !this.stage) return;
@@ -132,11 +136,11 @@ ${steps ? `<ol class="steps">${steps}</ol>` : ''}
 
   // ---- 讲解 ----
   private talk(i: number) {
-    const l = this.course.lesson!, k = l.talks[i], p = poly(l.puzzle), s = posed(l.puzzle, k);
+    const l = this.course.lesson!, k = l.talks[i], p = poly(l.puzzle), s = posed(l.puzzle, k), run = this.run;
     this.set(l.puzzle, s, focusOf(p, k.lit), 'look');
     if (k.point) this.stage?.poly.scene.home(p.cells.flatMap((c, n) => (k.point!(c, n) ? [{ cell: n, slot: -1 }] : [])), 0);
-    this.write({ kicker: l.talks.length > 1 ? `${i + 1} / ${l.talks.length}` : '', title: i ? l.title : `今天学：${l.title}`, text: k.text, html: '<p class="tiny">拖一拖魔方，可以换个角度看</p>' });
-    void this.say(k.text); this.ready();
+    this.write({ kicker: l.talks.length > 1 ? `${i + 1} / ${l.talks.length}` : '', title: i ? l.title : `今天学：${l.title}`, text: k.text, html: `<p class="tiny">${ICONS.turn}拖一拖魔方，换个角度看</p>` });
+    void this.say(k.text).then(() => { if (run === this.run) this.ready(); });
   }
   private ready() { this.$('[data-do=next]').classList.add('ready'); }
 
@@ -151,7 +155,7 @@ ${steps ? `<ol class="steps">${steps}</ol>` : ''}
       html: `<div class="tape"><button data-do="first" aria-label="从头看">${ICONS.first}</button><button data-do="less" aria-label="退一步">${ICONS.back}</button><button data-do="play" class="big"></button><button data-do="more" aria-label="走一步">${ICONS.next}</button></div><div class="strip"></div>
 ${setup && setup.length <= 24 ? `<details class="mine"><summary>拿真魔方一起做</summary><p>先把真魔方还原好，再照这个顺序转，就和屏幕上一样了：</p><p class="moves">${setup.map(x => notation(l.puzzle, x)).join(' ')}</p></details>` : ''}`,
     });
-    this.scene(); void this.say(d.title);
+    this.scene(); const run = this.run, m = this.demo; void Promise.all([this.say(d.title), wait(700)]).then(() => { if (run === this.run && m === this.demo && !m.playing && m.at === 0) void this.play(); });
   }
   /** 示范走到这里，字幕、步骤条和小人都对上 */
   private scene(speak = false) {
@@ -159,7 +163,7 @@ ${setup && setup.length <= 24 ? `<details class="mine"><summary>拿真魔方一�
     const over = m.at === m.ids.length, group = m.groups[Math.min(g, m.groups.length - 1)], line = over ? d.done : group.say || (group.song ? SONGS[group.song]?.name ?? '' : '');
     this.$('.say').textContent = this.t(line || stepWord(this.puzzle, group.ids[0]));
     this.strip(over ? null : { groups: m.groups, group: g, at: n, undo: null }, over);
-    this.$('[data-do=play]').innerHTML = m.playing ? `${ICONS.pause}<span>停一下</span>` : over ? `${ICONS.again}<span>再看一遍</span>` : `${ICONS.play}<span>${m.at ? '接着看' : '开始示范'}</span>`;
+    this.$('[data-do=play]').innerHTML = m.playing ? `${ICONS.pause}<span>停一下</span>` : over ? `${ICONS.again}<span>再看一遍</span>` : `${ICONS.play}<span>${m.at ? '接着看' : '看老师做'}</span>`;
     this.$<HTMLButtonElement>('[data-do=less]').disabled = m.at === 0; this.$<HTMLButtonElement>('[data-do=more]').disabled = over;
     this.actors(this.state(), m.end, m.focus);
     if (over) { this.goal(m, m.end); this.ready(); } else this.goal(null);
@@ -184,10 +188,11 @@ ${setup && setup.length <= 24 ? `<details class="mine"><summary>拿真魔方一�
     while (m.at < m.ids.length && live()) {
       const line = this.scene(), id = m.ids[m.at];
       if (starts.has(m.at) && line) { await Promise.all([this.say(line), wait(500)]); if (!live()) return; }
-      this.stage?.poly.hint(2, id); await wait(slow ? 750 : 300); if (!live()) return;
-      if (this.course.level < 7) void this.say(this.word(m.groups, m.at), true);
+      this.stage?.poly.hint(2, id); await wait(slow ? 600 : 260); if (!live()) return;
+      // 这一下的名字说完了，再往下走，不会说一半被打断
+      const said = this.course.level < 7 ? this.say(this.word(m.groups, m.at), true) : null;
       this.stage?.poly.hint(0, null); await this.stage?.poly.turn(id, slow); if (!live()) return;
-      this.sound.click(); m.at++; await wait(slow ? 350 : 60); if (!live()) return;
+      this.sound.click(); m.at++; await Promise.all([said, wait(slow ? 300 : 60)]); if (!live()) return;
     }
     m.playing = false; const line = this.scene(); await this.say(line);
   }
@@ -220,7 +225,7 @@ ${setup && setup.length <= 24 ? `<details class="mine"><summary>拿真魔方一�
     const l = this.course.lesson!, c = demoCase(l.puzzle, d);
     this.drill = new Drill(poly(l.puzzle), c, true); this.set(l.puzzle, c.start, c.focus, 'turn');
     this.write({ kicker: '轮到你了', title: d.title, text: '顺着箭头，转亮着的那一层。', html: '<div class="strip"></div><p class="note" role="status"></p><div class="acts"></div>' });
-    this.goal(c, c.start); void this.say('轮到你了。顺着箭头转'); this.lead();
+    this.goal(c, c.start); void this.say('轮到你了。顺着箭头转。'); this.lead();
   }
   /** 指出现在该转哪一下 */
   private lead() {
@@ -249,7 +254,7 @@ ${setup && setup.length <= 24 ? `<details class="mine"><summary>拿真魔方一�
       this.write({ kicker, title: t.ask, text: '在魔方上点一下。', html: '<p class="note" role="status"></p>' }); void this.say(t.ask);
       this.pick = cell => {
         const ok = t.yes(p.cells[cell], mulV(p.group[st[cell]], p.cells[cell].c), cell); this.stage!.poly.scene.home([{ cell, slot: -1 }], 0);
-        if (ok) { this.pick = null; this.note('对，就是它。', 'good'); this.sound.yes(); void this.say('对，就是它'); this.win(); } else { this.note(t.no, 'bad'); this.sound.soft(); void this.say(t.no); }
+        if (ok) { this.pick = null; this.note('对，就是它。', 'good'); this.sound.yes(); this.party(); void this.say('对，就是它。'); this.win(); } else { this.note(t.no, 'bad'); this.sound.soft(); void this.say(t.no); }
       };
       return;
     }
@@ -282,7 +287,7 @@ ${setup && setup.length <= 24 ? `<details class="mine"><summary>拿真魔方一�
   private ahead(d: Drill): State { const p = d.p, s = d.strip(); if (!s) return d.state; const g = d.task.think(d.state); return g ? p.run(d.state, g.flatMap(x => x.ids)) : d.task.target(d.state) ?? d.state; }
   private guide() {
     const d = this.drill!, s = d.strip(), id = d.next; this.strip(s); this.hint(id); this.actors(d.state, this.ahead(d), d.task.focus);
-    if (id && s) { const g = s.groups[s.group], w = s.undo ? `先转回来：${stepWord(this.puzzle, id) || notation(this.puzzle, id)}` : (g.song && SONGS[g.song]?.lines?.[s.at]) || stepWord(this.puzzle, id) || notation(this.puzzle, id); this.note(w); if (this.course.level < 7) void this.say(w, true); }
+    if (id && s) { const g = s.groups[s.group], w = s.undo ? `先转回来：${stepWord(this.puzzle, id) || notation(this.puzzle, id)}` : (g.song && SONGS[g.song]?.lines?.[s.at]) || stepWord(this.puzzle, id) || notation(this.puzzle, id); this.note(w); if (this.course.level < 7) void (s.undo ? this.say('先转回来。', true) : this.say((g.song && SONGS[g.song]?.lines?.[s.at]) || stepWord(this.puzzle, id), true)); }
   }
 
   async turn(id: string | null) {
@@ -290,12 +295,12 @@ ${setup && setup.length <= 24 ? `<details class="mine"><summary>拿真魔方一�
     if (this.call) { await this.answerCall(id); return; }
     const d = this.drill; if (!d) { if (id && this.now.kind === 'free') await this.freeTurn(id); return; }
     if (!id || d.done) { if (!d.done) this.stage!.nope(); return; }
-    const r = d.turn(id), run = this.run;
+    const r = d.turn(id), run = this.run; this.calm();
     if (!r.ok) {
       this.stage!.nope(); this.sound.soft();
       const p = this.puzzle, want = r.want ? stepWord(p, r.want) || notation(p, r.want) : '';
       this.note(r.why === 'stuck' ? '有一块卡住了，先转别的层，让缝对齐。' : r.why === 'only' ? '这一题只要左右转。' : `刚才转的是${partWord(p, id)}${r.want && partWord(p, r.want) === partWord(p, id) ? '，方向反了' : ''}。现在要：${want}。`, 'bad');
-      if (r.why === 'wrong' && small(this.course.level)) void this.say(want);
+      if (this.course.level <= 4) void this.say(r.why === 'stuck' ? '有一块卡住了，先转别的层。' : r.want && partWord(p, r.want) === partWord(p, id) ? '反了，换个方向。' : '不是这一层，再看看箭头。');
       return;
     }
     this.busy = true; act.hint(0, null); this.note('');
@@ -308,37 +313,39 @@ ${setup && setup.length <= 24 ? `<details class="mine"><summary>拿真魔方一�
   private lineNow(d: Drill) { const s = d.strip(); if (!s) return ''; const g = s.groups[s.group]; return (g.song && SONGS[g.song]?.lines?.[s.at]) || stepWord(this.puzzle, g.ids[s.at]); }
   /** 只有画面和目标一模一样，才说做好了 */
   private finished(d: Drill) {
-    const target = d.task.target(d.state), act = this.stage!.poly, seen = act.scene.stateNow();
+    const run = this.run, target = d.task.target(d.state), act = this.stage!.poly, seen = act.scene.stateNow();
     if (seen.some((x, i) => x !== d.state[i]) || (target && !same(d.p, seen, target, d.task.focus))) throw new Error('画面和目标对不上');
     this.hint(null); act.scene.home([]); this.strip(null); this.sound.yes();
-    if (this.now.kind === 'free') { this.freeState = d.state; this.drill = null; this.spoiled = false; this.note('还原好了。想再来一次，就再打乱。', 'good'); void this.say('还原好了'); return; }
+    if (this.now.kind === 'free') { this.freeState = d.state; this.drill = null; this.spoiled = false; this.note('还原好了。想再来一次，就再打乱。', 'good'); this.party(); void this.say('还原好了！'); return; }
     const acts = this.$('.acts');
     if (this.now.kind === 'follow' || this.now.kind === 'book') {
-      const demo = this.currentDemo(); this.$('.say').textContent = this.t(demo.done); this.note('你转得和示范一样。', 'good'); void this.say(demo.done);
+      const demo = this.currentDemo(); this.$('.say').textContent = this.t(demo.done); this.note('你转得和老师一样。', 'good'); this.party(); void this.say(demo.done).then(() => { if (run === this.run) void this.say('你转得和老师一样。'); });
       acts.innerHTML = `<button data-do="redo">${ICONS.again}<span>再做一次</span></button>${this.now.kind === 'book' ? `<button data-do="book">${ICONS.keys}<span>回到公式表</span></button>` : ''}`; this.ready(); return;
     }
     const s = this.now as Extract<Slide, { kind: 'task' }>, clean = !this.spoiled || small(this.course.level);
     if (s.task.kind === 'face') this.lastFace = d.state;
     if (clean) this.won++;
     const more = this.won < s.count;
-    this.note(clean ? (target ? '做好了，和图上一样。' : '做好了。') : '做好了。这次看了提示，再来一题，试试不看。', 'good'); void this.say(clean ? '做好了' : '做好了。再来一题，试试不看提示');
+    this.note(clean ? (target ? '做好了，和图上一样。' : '做好了。') : '做好了。这次看了提示，再来一题，试试不看。', 'good'); this.party(); void this.say(!clean ? '做好了。再来一题，试试不看提示。' : small(this.course.level) ? '太棒了！' : target ? '做好了！和图上一模一样。' : '做好了！');
     const k = this.page.querySelector('.kicker'); if (k && s.count > 1) k.textContent = k.textContent!.replace(/做对 \d+/, `做对 ${this.won}`);
     acts.innerHTML = `<button data-do="another" class="${more ? 'main' : ''}">${ICONS.again}<span>${more ? '下一题' : '再来一题'}</span></button>`;
     if (!more) this.win();
+    // 小小孩不用再点一下，庆祝完自己出下一题
+    else if (small(this.course.level) && this.course.mode !== 'exam') setTimeout(() => { if (this.auto && run === this.run && this.drill === d) this.deal(s); }, 2600);
   }
   private async answerCall(id: string | null) {
     const act = this.stage!.poly, p = this.puzzle, want = this.call!; if (!id) return;
     if (id !== want) { this.stage!.nope(); this.sound.soft(); this.note(partWord(p, id) === partWord(p, want) ? `是${partWord(p, want)}，方向或者次数不对，再试一次。` : `刚才转的是${partWord(p, id)}。要转的是${partWord(p, want)}。`, 'bad'); return; }
     this.busy = true; const run = this.run; await act.turn(id, false); if (run !== this.run) return; this.busy = false; this.sound.click();
     const s = this.now as Extract<Slide, { kind: 'task' }>; this.won++;
-    if (this.won >= s.count) { this.call = null; this.note('都对了。', 'good'); this.sound.yes(); const k = this.page.querySelector('.kicker'); if (k) k.textContent = k.textContent!.replace(/做对 \d+/, `做对 ${this.won}`); this.win(); } else this.deal(s);
+    if (this.won >= s.count) { this.call = null; this.note('都对了。', 'good'); this.sound.yes(); this.party(); void this.say('都对了。'); const k = this.page.querySelector('.kicker'); if (k) k.textContent = k.textContent!.replace(/做对 \d+/, `做对 ${this.won}`); this.win(); } else this.deal(s);
   }
   private answer(i: number, b: HTMLElement) {
     const t = (this.now as Extract<Slide, { kind: 'task' }>).task; if (t.kind !== 'quiz') return;
     const ok = i === t.answer; b.classList.add(ok ? 'good' : 'bad');
-    if (!ok) { this.note('再看看魔方，想一想。', 'bad'); this.sound.soft(); return; }
+    if (!ok) { this.note('再看看魔方，想一想。', 'bad'); this.sound.soft(); void this.say('再看看魔方，想一想。'); return; }
     for (const x of this.el.querySelectorAll<HTMLButtonElement>('.options button')) x.disabled = true;
-    this.note(t.why, 'good'); this.sound.yes(); void this.say(t.why); this.win();
+    this.note(t.why, 'good'); this.sound.yes(); this.party(); void this.say(t.why); this.win();
   }
   /** 这一页的练习做够了 */
   private win() {
@@ -362,18 +369,18 @@ ${setup && setup.length <= 24 ? `<details class="mine"><summary>拿真魔方一�
   // ---- 说一说 ----
   private ask() {
     const l = this.course.lesson!; this.set(l.puzzle, poly(l.puzzle).start, null, 'look');
-    this.write({ kicker: '讲给大人听', title: l.ask[0], html: `<details class="answer"><summary>看看参考答案</summary><p>${this.t(l.ask[1])}</p></details><div class="offline"><h3>放下屏幕，练一练</h3><p>${this.t(l.real)}</p></div><p><button class="main" data-do="finish">这一课学完了</button></p>` });
+    this.write({ kicker: '讲给大人听', title: l.ask[0], html: `<div class="talkback"><button data-do="answer">${ICONS.help}<span>听听老师怎么说</span></button><p class="answer" hidden>${this.t(l.ask[1])}</p></div><div class="offline"><h3>放下屏幕，练一练</h3><p>${this.t(l.real)}</p><button data-do="real">${ICONS.sound}<span>念给我听</span></button></div><p><button class="main" data-do="finish">${ICONS.done}<span>这一课学完了</span></button></p>` });
     void this.say(l.ask[0]);
   }
   private finish() {
     const text = this.opt.finish(), n = this.opt.next();
-    this.sound.yes(); this.write({ title: '学完了', text, html: `<p>${n ? `<button class="main" data-do="onward">下一课：${this.t(n.title)}</button>` : ''} <button data-do="close">回课程表</button></p>` }); void this.say(text);
+    this.sound.yes(); this.alone(true); this.write({ title: '学完了', text, html: `<div class="stars" aria-hidden="true">${ICONS.star.repeat(3)}</div><div class="acts">${n ? `<button class="main" data-do="onward"><span>下一课：${this.t(n.title)}</span>${ICONS.next}</button>` : ''}<button data-do="close"><span>回课程表</span></button></div>` }); void this.say(text);
   }
 
   // ---- 自由转 ----
   private freeState: State | null = null;
   private free() {
-    const id = this.course.puzzle, p = poly(id), known = method(id).length > 0 && !['megaminx', 'square1'].includes(id); this.pad = true;
+    const id = this.course.puzzle, p = poly(id), known = method(id).length > 0 && !['megaminx', 'square1'].includes(id); this.pad = false; void this.say('想转哪里，就转哪里。');
     this.freeState = p.start; this.set(id, p.start, null, 'turn');
     this.write({ kicker: '图鉴', title: this.course.title, text: '想转就转。打乱以后，也可以一步一步看怎么还原。', html: `<div class="acts"><button data-do="mix">${ICONS.mix}<span>打乱</span></button><button data-do="reset">${ICONS.reset}<span>还原好的样子</span></button>${known ? `<button data-do="solve">${ICONS.help}<span>一步一步教我还原</span></button>` : ''}</div><div class="strip"></div><p class="note" role="status"></p>` });
   }
@@ -383,7 +390,7 @@ ${setup && setup.length <= 24 ? `<details class="mine"><summary>拿真魔方一�
   }
   private freeDo(what: string) {
     const p = poly(this.puzzle);
-    if (what === 'mix') { this.drill = null; this.spoiled = false; this.freeState = p.scramble(this.rng).state; this.hint(null); this.stage?.poly.show(this.freeState); this.strip(null); this.note('打乱好了。'); }
+    if (what === 'mix') { this.drill = null; this.spoiled = false; this.freeState = p.scramble(this.rng).state; this.hint(null); this.stage?.poly.show(this.freeState); this.strip(null); this.note('打乱好了。'); void this.say('打乱好了。'); }
     if (what === 'reset') { this.drill = null; this.spoiled = false; this.freeState = p.start; this.hint(null); this.stage?.poly.show(this.freeState); this.strip(null); this.note(''); }
     if (what === 'solve') {
       const ch = method(this.puzzle); if (p.solved(this.freeState!)) { this.note('现在已经是还原好的样子，先打乱吧。'); return; }
@@ -410,7 +417,11 @@ ${setup && setup.length <= 24 ? `<details class="mine"><summary>拿真魔方一�
       case 'prev': this.go(this.at - 1); return true; case 'next': this.go(this.at + 1); return true;
       case 'play': void this.play(); return true; case 'more': void this.tape(1); return true; case 'less': void this.tape(-1); return true;
       case 'first': { const m = this.demo; if (m) { m.playing = false; this.run++; this.voice.hush(); this.stage?.still(); this.hint(null); m.at = 0; this.stage?.poly.show(m.start); this.scene(); } return true; }
-      case 'help': this.help(); return true;
+      case 'help': this.calm(); this.help(); return true;
+      case 'hear': { const t = this.voice.last; if (t) void this.voice.say(t); return true; }
+      case 'zoom': b.classList.toggle('zoom'); return true;
+      case 'answer': { b.hidden = true; const a = this.$('.answer'); a.hidden = false; void this.say(this.course.lesson!.ask[1]); return true; }
+      case 'real': void this.say(this.course.lesson!.real); return true;
       case 'undo': void this.back(); return true;
       case 'again': case 'another': if (s.kind === 'task') { if (d.do === 'again') this.restart(); else this.deal(s); } return true;
       case 'redo': case 'mine': this.follow(this.currentDemo()); return true;
@@ -428,11 +439,28 @@ ${setup && setup.length <= 24 ? `<details class="mine"><summary>拿真魔方一�
   }
   private restart() { const d = this.drill; if (!d) return; this.run++; this.busy = false; this.stage?.still(); this.drill = new Drill(d.p, d.task, false); this.hint(null); this.stage?.poly.show(d.task.start); this.stage?.poly.scene.home([]); this.goal(d.task, d.task.start); this.strip(null); this.note(''); if (this.spoiled) this.guide(); }
 
+  /** 做对了，撒一把彩纸，魔方跳一下 */
+  private party() {
+    const v = this.$('.view'), st = this.stage; v.classList.remove('party'); void v.offsetWidth; v.classList.add('party');
+    if (st && !st.calm) { const s = st.poly.scene; void st.animate(620, t => { s.hop = t < 1 ? Math.abs(Math.sin(t * Math.PI * 2)) * 0.32 * (1 - t) : 0; }); }
+  }
+  /** 孩子停住多久了。久了就问一声，再久就帮一把 */
+  private still = 0;
+  private asked = false;
+  private calm() { this.still = 0; this.asked = false; this.el.querySelector('.nudge')?.classList.remove('nudge'); }
+  private idle(ms: number) {
+    const d = this.drill; if (!d || d.done || this.busy || this.now.kind === 'free' || this.course.mode === 'exam' || this.course.level > 4) return;
+    this.still += ms; const first = small(this.course.level) ? 9000 : 16000;
+    if (!this.asked && this.still > first) { this.asked = true; if (d.strict || this.spoiled) void this.say('看，转这里。'); else { this.el.querySelector('[data-do=help]')?.classList.add('nudge'); void this.say('要不要老师帮你？'); } }
+    if (this.asked && small(this.course.level) && !d.strict && !this.spoiled && this.still > first * 2) { this.calm(); this.helped = 1; this.help(); }
+  }
+
   /** 每一帧：小手跟着箭头走，魔方让开按钮 */
-  frame() {
+  frame(ms = 0) {
+    this.idle(ms);
     if (!this.stage || this.$('.view').hidden) return;
     const view = this.$('.view'), pad = this.$('.pad'), h = this.stage.poly.hand(), hand = this.$('.hand');
-    this.stage.space = { top: 10, bottom: pad.innerHTML && view.classList.contains('padded') ? pad.offsetHeight + 14 : 26, left: 0, right: !this.$('.goal').hidden && this.stage.w < 600 ? 84 : 0 };
+    this.stage.space = { top: 8, bottom: pad.innerHTML && view.classList.contains('padded') ? pad.offsetHeight + 20 : 34, left: 0, right: this.$('.goal').hidden ? 0 : this.stage.w < 600 ? 84 : Math.max(0, Math.min(this.$('.goal').offsetWidth * 0.9, 900 - this.stage.w)) };
     hand.classList.toggle('on', !!h?.show); if (h) hand.style.transform = `translate(${h.x}px,${h.y}px)`;
   }
 }

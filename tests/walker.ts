@@ -38,12 +38,12 @@ export async function walk(l: Lesson, w: number, h: number): Promise<number> {
     if (s.kind === 'demo') {
       let n = 0; const total = p.demo.ids.length; while (p.demo.at < total) { r.click('[data-do=more]'); await settle(); expect(p.demo.at, name).toBe(++n); expect([...r.desk.poly.scene.stateNow()], name).toEqual([...p.state()]); }
       expect(r.text('.say'), name).toBe(p.t(l.demos[s.i].done)); expect(r.q('.goal')!.hidden).toBe(p.demo.target(p.demo.end) === null);
-    } else if (s.kind === 'follow') { turns += await solve(r); expect(r.text('.note[role=status]'), name).toBe('你转得和示范一样。'); }
+    } else if (s.kind === 'follow') { turns += await solve(r); expect(r.text('.note[role=status]'), name).toBe('你转得和老师一样。'); }
     else if (s.kind === 'book') {
       expect(r.el.querySelectorAll('[data-card]').length).toBe(l.demos.length);
       for (const k of [0, l.demos.length >> 1, l.demos.length - 1]) { r.click(`[data-card="${k}"]`); r.look(); r.click('[data-do=mine]'); turns += await solve(r); r.click('[data-do=book]'); r.look(); }
     } else if (s.kind === 'task') await task(r, name);
-    else if (s.kind === 'ask') { expect(r.app.store.learned(l.id)).toBe(false); r.click('[data-do=finish]'); expect(r.app.store.learned(l.id)).toBe(true); return turns; }
+    else if (s.kind === 'ask') { expect(r.app.store.learned(l.id)).toBe(false); r.click('[data-do=finish]'); expect(r.app.store.learned(l.id)).toBe(true); expect([...new Set(r.mute)], `${l.id} 没有录音`).toEqual([]); return turns; }
     r.click('[data-do=next]');
   }
 }

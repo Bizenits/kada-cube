@@ -4,6 +4,7 @@ import { Raycaster, type Vector3 } from 'three';
 import { PolyAct } from '../src/stage/polyact.ts';
 import type { Stage } from '../src/stage/stage.ts';
 import { App } from '../src/ui/app.ts';
+import { clipOf } from '../src/ui/clips.ts';
 
 const gradient = { addColorStop() {} };
 const pen = new Proxy({}, { get: (_, k) => (k === 'createRadialGradient' || k === 'createLinearGradient' ? () => gradient : k === 'getImageData' ? (_x: number, _y: number, w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'measureText' ? () => ({ width: 10 }) : () => {}), set: () => true });
@@ -38,9 +39,11 @@ export function open(w = 720, h = 600) {
   document.body.innerHTML = '<div id="app"></div>'; vi.stubGlobal('requestAnimationFrame', () => 0);
   HTMLCanvasElement.prototype.getContext = (() => pen) as never; Element.prototype.scrollIntoView = () => {};
   const desk = new Desk(w, h), el = document.getElementById('app')!, app = new App(el, () => desk as unknown as Stage); app.start(); app.voice.on = app.sound.on = false;
+  // 说出口的每一句，都要有老师的录音
+  const mute: string[] = [], say = app.voice.say.bind(app.voice); app.voice.say = (t, q) => { if (!clipOf(t)) mute.push(t); return say(t, q); };
   const look = () => { app.frame(400); app.frame(400); };
   const q = (s: string) => el.querySelector<HTMLElement>(s), click = (s: string) => { const b = q(s); if (!b) throw new Error(`没有 ${s}`); b.click(); };
-  return { app, desk, el, q, click, look, text: (s: string) => q(s)?.textContent ?? '', player: () => app.player as any };
+  return { app, desk, mute, el, q, click, look, text: (s: string) => q(s)?.textContent ?? '', player: () => app.player as any };
 }
 export type Room = ReturnType<typeof open>;
 

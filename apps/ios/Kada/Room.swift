@@ -80,6 +80,7 @@ final class Room: UIViewController, WKNavigationDelegate {
             UIView.animate(withDuration: 0.25, delay: 0.05, options: []) { self.cover.alpha = 0 } completion: { _ in self.cover.removeFromSuperview() }
         case "save": if m.count > 1, let t = m[1] as? String { UserDefaults.standard.set(t, forKey: Room.store) }
         case "speak": if m.count > 3, let id = m[1] as? Int, let t = m[2] as? String { speech.say(id, t, rate: (m[3] as? Double) ?? 0.9) }
+        case "play": if m.count > 4, let id = m[1] as? Int, let p = m[2] as? String, let off = m[3] as? Int, let len = m[4] as? Int { speech.play(id, p, off, len) }
         case "hold": held = m.count > 1 && (m[1] as? Bool) == true
         case "hush": speech.hush()
         case "buzz": tap.impactOccurred(intensity: 0.6)

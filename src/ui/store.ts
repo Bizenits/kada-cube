@@ -10,6 +10,8 @@ export interface Saved {
   times: { on: string; avg: number }[];
   /** 上次停在哪一课，翻到第几页，一共几页 */
   last: string | null;
+  /** 课程表停在第几级 */
+  level: number | null;
   page: { at: number; of: number } | null;
   sound: boolean; calm: boolean; marks: boolean; animals: boolean; slow: boolean;
 }
@@ -18,7 +20,7 @@ const KEY = 'kada-course-v1', FLAGS = ['sound', 'calm', 'marks', 'animals', 'slo
 export const GAPS = [1, 3, 7];
 export const day = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const later = (n: number, from = new Date()) => day(new Date(from.getFullYear(), from.getMonth(), from.getDate() + n));
-const fresh = (): Saved => ({ done: {}, exam: {}, times: [], last: null, page: null, sound: true, calm: false, marks: false, animals: false, slow: true });
+const fresh = (): Saved => ({ done: {}, exam: {}, times: [], last: null, level: null, page: null, sound: true, calm: false, marks: false, animals: false, slow: true });
 const isDay = (x: unknown): x is string => typeof x === 'string' && /^\d{4}-\d\d-\d\d$/.test(x);
 
 export class Store {
@@ -30,6 +32,7 @@ export class Store {
       for (const [k, v] of Object.entries(raw.exam ?? {})) if (isDay(v?.first)) this.data.exam[k] = { first: v.first, ...(isDay(v.again) ? { again: v.again } : {}) };
       if (Array.isArray(raw.times)) this.data.times = raw.times.filter(t => isDay(t?.on) && t.avg > 0).slice(-60);
       if (typeof raw.last === 'string') this.data.last = raw.last;
+      if (Number(raw.level) >= 1 && Number(raw.level) <= 9) this.data.level = Number(raw.level);
       if (raw.page && raw.page.at >= 0 && raw.page.of > 0) this.data.page = { at: Number(raw.page.at), of: Number(raw.page.of) };
       for (const k of FLAGS) if (typeof raw[k] === 'boolean') this.data[k] = raw[k];
     } catch { /* 存不了也能学，只是不记得上次 */ }

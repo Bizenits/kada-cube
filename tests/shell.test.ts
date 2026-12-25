@@ -20,8 +20,8 @@ describe('应用的外壳', () => {
 });
 describe('放下再回来', () => {
   it('一课没学完就关掉，接着上会回到那一页；从课程表点开是从头', () => {
-    const a = open(); a.click('[data-lesson="5-2"]'); a.click('[data-do=next]'); a.click('[data-do=next]'); expect(a.player().at).toBe(2);
-    const b = open(); expect(b.text('.go')).toContain('5-2'); b.click('.go'); expect(b.player().at).toBe(2); b.click('[data-do=close]'); b.click('.level [data-lesson="5-2"]'); expect(b.player().at).toBe(0);
+    const a = open(); a.click('.start [data-level="5"]'); a.click('.lessons [data-lesson="5-2"]'); a.click('[data-do=next]'); a.click('[data-do=next]'); expect(a.player().at).toBe(2);
+    const b = open(); expect(b.q('.go')!.dataset.lesson).toBe('5-2'); b.click('.go'); expect(b.player().at).toBe(2); b.click('[data-do=close]'); b.click('.lessons [data-lesson="5-2"]'); expect(b.player().at).toBe(0);
   });
   it('退到后台：示范停下，计时不算', () => {
     vi.useFakeTimers(); vi.advanceTimersByTime(50); const r = open(); r.app.learn(LESSONS.find(l => l.id === '5-2')!); const p = r.player(); p.go(p.course.slides.findIndex((s: any) => s.kind === 'demo')); r.click('[data-do=play]'); expect(p.demo.playing).toBe(true);

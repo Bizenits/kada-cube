@@ -59,6 +59,11 @@ export const ICONS = {
   undo: icon('<path d="M10 18H30a10 10 0 0 1 0 20H18M18 9L9 18L18 27"/>'),
   done: icon('<path d="M9 25L20 36L40 13" stroke-width="6"/>'),
   sound: icon('<path d="M8 19V29H15L25 38V10L15 19ZM32 18Q37 24 32 30M37 12Q46 24 37 36" stroke-width="4"/>'),
+  turn: icon('<path d="M8 26Q8 14 24 14Q40 14 40 24Q40 34 26 34M31 27L24 34L31 41" stroke-width="4"/>'),
+  star: icon('<path d="M24 5L30 18L44 20L34 30L36 44L24 37L12 44L14 30L4 20L18 18Z" fill="currentColor" stroke-width="3"/>'),
+  book: icon('<path d="M24 13Q16 7 6 9V37Q16 35 24 41Q32 35 42 37V9Q32 7 24 13V41" stroke-width="4"/>'),
+  toys: icon('<path d="M24 5L40 14V33L24 43L8 33V14ZM8 14L24 23L40 14M24 23V43" stroke-width="4"/>'),
+  folk: icon('<path d="M17 21a7 7 0 1 0 0-14a7 7 0 0 0 0 14ZM5 41Q5 27 17 27Q29 27 29 41ZM34 25a5 5 0 1 0 0-10a5 5 0 0 0 0 10M35 31Q43 32 43 41" stroke-width="4"/>'),
   mute: icon('<path d="M8 19V29H15L25 38V10L15 19ZM33 19L43 29M43 19L33 29" stroke-width="4"/>'),
 };
 export const HAND = `<svg viewBox="0 0 80 96" aria-hidden="true"><path d="M28 50V16a9 9 0 0 1 18 0V42l18 4q11 3 9 15l-4 21q-2 10-12 10H36q-7 0-11-6L9 65q-5-7 1-12 6-4 12 1z" fill="#fff" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/><path d="M46 44V56M60 47V58" stroke="${INK}" stroke-width="4" stroke-linecap="round"/></svg>`;

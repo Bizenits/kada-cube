@@ -53,10 +53,10 @@ for (const id of job.touch ?? []) await steady(async () => {
 if (job.life) {
   const place = () => run('kadaApp.place'), key = k => sh('input', 'keyevent', k); await launch();
   const want = (name, ok) => { note({ life: name, ok }); if (!ok) { bad++; snap(`bad-life-${bad}`); } };
-  want('朗读可用', (await run('String(kadaApp.voice.ready)')) === 'true' ? true : (note('这台模拟器没有中文声音，只能看字幕'), true));
-  await run(`document.querySelector('.level [data-lesson="5-2"]').click()`); await run(`document.querySelector('[data-do=next]').click()`); await sleep(500);
+  const heard = await run('__walk.hear().then(JSON.stringify)'); note(JSON.parse(heard)); want('录好的声音放得出来', !heard.includes('wrong'));
+  await run(`kadaApp.store.data.level=5,kadaApp.show('home'),document.querySelector('[data-lesson="5-2"]').click()`); await run(`document.querySelector('[data-do=next]').click()`); await sleep(500);
   want('上课时屏幕常亮', /KEEP_SCREEN_ON/.test(sh('dumpsys', 'window', 'windows')));
-  await run(`document.querySelector('[data-do=play]').click()`); await sleep(700); want('示范开始了', await run('kadaApp.player.demo.playing'));
+  for (let i = 0; i < 40 && !(await run('kadaApp.player.demo.playing')); i++) await sleep(300); want('示范自己开始了', await run('kadaApp.player.demo.playing'));
   key('KEYCODE_HOME'); await sleep(1500); sh('am', 'start', '-n', `${APP}/.MainActivity`); await sleep(1500);
   want('退到后台，示范停下，回来还在同一页', (await run('kadaApp.player.demo.playing===false&&kadaApp.player.at===1')));
   sh('settings', 'put', 'system', 'accelerometer_rotation', '0'); const was = await run('innerWidth>innerHeight'); const at = Number(sh('settings', 'get', 'system', 'user_rotation')) || 0;
@@ -67,7 +67,7 @@ if (job.life) {
   await run('__walk.steal()'); await sleep(4500); const st = await run('JSON.stringify(__walk.state())'); note({ steal: st }); want('显卡收走画布，自己换一块接着画', JSON.parse(st).revived === 1 && JSON.parse(st).ink > 8); snap('life-stolen');
   sh('settings', 'put', 'global', 'always_finish_activities', '1'); key('KEYCODE_HOME'); await sleep(2500); sh('am', 'start', '-n', `${APP}/.MainActivity`); await sleep(4000); await join(); want('被系统关掉再回来，还在同一页', await run('kadaApp.player?.at===1')); sh('settings', 'put', 'global', 'always_finish_activities', '0');
   key('KEYCODE_BACK'); await sleep(900); want('返回键回到课程表', (await place()) === 'home'); snap('life-home');
-  await launch(); want('关掉再开，记得上到哪一课', (await run(`document.querySelector('.go').textContent`)).includes('5-2')); await run(`document.querySelector('.go').click()`); want('接着上，回到那一页', await run('kadaApp.player.at===1'));
+  await launch(); want('关掉再开，记得上到哪一课', (await run(`document.querySelector('.go').dataset.lesson`)) === '5-2'); await run(`document.querySelector('.go').click()`); want('接着上，回到那一页', await run('kadaApp.player.at===1'));
   await run('kada.back()'); key('KEYCODE_BACK'); await sleep(1200); want('课程表里按返回，离开应用', !sh('dumpsys', 'window').match(/mCurrentFocus.*cube\.kada\.app/));
   want('没有联网权限', !/android\.permission\.INTERNET/.test(sh('dumpsys', 'package', APP)));
 }

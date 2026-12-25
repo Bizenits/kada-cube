@@ -11,6 +11,8 @@ export interface Shell {
   save(text: string): void;
   /** 说完才返回 */
   speak(text: string, rate: number): Promise<void>;
+  /** 放录好的一句：哪一包，从哪里开始，多长 */
+  play(pack: string, off: number, len: number): Promise<void>;
   hush(): void;
   buzz(): void;
   /** 上课时屏幕别自己黑掉 */
@@ -26,10 +28,11 @@ export function findShell(w: Window = window): Shell | null {
   if (!droid && !apple) return null;
   const tell = (what: string, ...rest: unknown[]) => { try { if (droid) droid[what](...rest); else apple!.postMessage([what, ...rest]); } catch { /* 壳没回应，网页照样能用 */ } };
   const waiting = new Map<number, () => void>(); let count = 0;
+  const ask = (what: string, ...rest: unknown[]) => new Promise<void>(done => { const id = ++count; for (const f of waiting.values()) f(); waiting.clear(); waiting.set(id, done); tell(what, id, ...rest); });
   const shell: Shell = {
     name: droid ? 'android' : 'ios', saved: (droid ? String(droid.load() ?? '') : w.__kadaSaved ?? '') || null, voice: droid ? !!droid.hasVoice() : true,
     save: t => tell('save', t),
-    speak: (t, rate) => new Promise(done => { const id = ++count; for (const f of waiting.values()) f(); waiting.clear(); waiting.set(id, done); tell('speak', id, t, rate); }),
+    speak: (t, rate) => ask('speak', t, rate), play: (pack, off, len) => ask('play', pack, off, len),
     hush: () => { for (const f of waiting.values()) f(); waiting.clear(); tell('hush'); },
     buzz: () => tell('buzz'), awake: on => tell('awake', on), hold: on => tell('hold', on), ready: () => tell('ready'),
   };

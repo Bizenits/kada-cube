@@ -149,6 +149,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void save(String text) { getSharedPreferences("kada", Context.MODE_PRIVATE).edit().putString("saved", text).apply(); }
         @JavascriptInterface public boolean hasVoice() { return speech.ready(); }
         @JavascriptInterface public void speak(int id, String text, double rate) { runOnUiThread(() -> speech.say(id, text, (float) rate)); }
+        @JavascriptInterface public void play(int id, String pack, int off, int len) { if (pack.matches("[a-z0-9]+")) runOnUiThread(() -> speech.play(id, pack, off, len)); }
         @JavascriptInterface public void hush() { runOnUiThread(() -> speech.hush()); }
         @JavascriptInterface public void buzz() { runOnUiThread(() -> { if (web != null) web.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); }); }
         @JavascriptInterface public void awake(boolean on) { runOnUiThread(() -> { if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); }); }

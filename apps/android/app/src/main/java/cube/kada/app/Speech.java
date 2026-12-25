@@ -1,18 +1,21 @@
 package cube.kada.app;
 
 import android.content.Context;
+import android.content.res.AssetFileDescriptor;
 import android.media.AudioAttributes;
+import android.media.MediaPlayer;
 import android.os.Handler;
 import android.os.Looper;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import android.speech.tts.Voice;
 
+import java.io.IOException;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Locale;
 
-/** 用设备自带的中文声音朗读。默认的朗读引擎不会中文，就换设备上别的引擎试试 */
+/** 放老师录好的声音；没有录过的话，用设备自带的中文声音念。默认的朗读引擎不会中文，就换设备上别的引擎试试 */
 final class Speech {
     interface Ears { void spoken(int id); void voice(boolean ok); }
     private final Context context;
@@ -22,6 +25,8 @@ final class Speech {
     private TextToSpeech tts;
     private volatile boolean ready;
     private boolean asked;
+    private MediaPlayer player;
+    private int playing;
 
     Speech(Context c, Ears e) { context = c.getApplicationContext(); ears = e; start(null); }
     boolean ready() { return ready; }
@@ -64,11 +69,26 @@ final class Speech {
         }
         return false;
     }
+    /** 一包里有很多句，从 off 开始的 len 个字节是这一句 */
+    void play(int id, String pack, int off, int len) {
+        hush();
+        MediaPlayer p = new MediaPlayer(); player = p; playing = id;
+        try (AssetFileDescriptor f = context.getAssets().openFd("voice/" + pack + ".mp3")) {
+            p.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
+            p.setDataSource(f.getFileDescriptor(), f.getStartOffset() + off, len);
+            p.setOnCompletionListener(x -> { if (x == player) stop(); });
+            p.setOnErrorListener((x, a, b) -> { if (x == player) stop(); return true; });
+            p.setOnPreparedListener(x -> { if (x == player) x.start(); });
+            p.prepareAsync();
+        } catch (IOException | RuntimeException e) { stop(); }
+    }
+    private void stop() { MediaPlayer p = player; if (p == null) return; player = null; try { p.release(); } catch (RuntimeException e) { /* 已经放掉了 */ } ears.spoken(playing); }
     void say(int id, String text, float rate) {
+        hush();
         if (!ready || tts == null) { ears.spoken(id); return; }
         tts.setSpeechRate(rate);
         if (tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, String.valueOf(id)) != TextToSpeech.SUCCESS) ears.spoken(id);
     }
-    void hush() { if (tts != null && ready) tts.stop(); }
-    void close() { ready = false; if (tts != null) { tts.shutdown(); tts = null; } }
+    void hush() { stop(); if (tts != null && ready) tts.stop(); }
+    void close() { stop(); ready = false; if (tts != null) { tts.shutdown(); tts = null; } }
 }
