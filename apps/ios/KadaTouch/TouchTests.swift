@@ -45,10 +45,10 @@ final class TouchTests: XCTestCase {
         continueAfterFailure = false
         let page = { (s: [String]) in s.count > 5 && s[1] == "5-2" && s[2] == "1" }
         XCUIDevice.shared.orientation = .portrait
-        start("{\"life\":\"5-2\"}"); until("没有翻到第 2 页") { page($0) && $0[5] == "tall" }; keep("life-tall")
+        start("{\"stay\":\"5-2\"}"); until("没有翻到第 2 页") { page($0) && $0[5] == "tall" }; keep("life-tall")
         XCUIDevice.shared.orientation = .landscapeLeft; until("转成横的，不对") { page($0) && $0[5] == "wide" && Double($0[3])! > Double($0[4])! }; keep("life-wide")
         XCUIDevice.shared.orientation = .portrait; until("转回竖的，不对") { page($0) && $0[5] == "tall" }
         XCUIDevice.shared.press(.home); sleep(3); app.activate(); sleep(2); let was = sign(); until("回来以后，不在原来那一页，或者不动了") { page($0) && $0 != was }; print("KADA 回主屏幕再回来 \(sign())")
-        app.terminate(); start("{\"life\":\"back\"}"); until("关掉再开，接着上没有回到那一页") { page($0) }; keep("life-again"); print("KADA 关掉再开 \(sign())")
+        app.terminate(); start("{\"stay\":\"back\"}"); until("关掉再开，接着上没有回到那一页") { page($0) }; keep("life-again"); print("KADA 关掉再开 \(sign())")
     }
 }
