@@ -63,7 +63,7 @@ export class Player {
     this.el.innerHTML = `<header><button class="round" data-do="close" aria-label="${c.mode === 'free' ? '回图鉴' : '回课程表'}">${ICONS.close}</button><div class="name"><small>${c.kicker}</small><b>${opt.t(c.title)}</b></div>${steps ? `<ol class="steps">${steps}</ol>` : ''}<button class="round" data-do="sound" aria-label="声音" aria-pressed="${opt.sound}">${opt.sound ? ICONS.sound : ICONS.mute}</button></header>
 <div class="board"><div class="view"><div class="slot"></div><button class="goal" data-do="zoom" hidden aria-label="把参考图放大"><small>做好是这样</small><img src="${EMPTY}" alt="" draggable="false" width="260" height="260"></button><div class="hand">${HAND}</div><div class="cheer" aria-hidden="true">${'<i></i>'.repeat(14)}</div><div class="pad"></div><button class="keys" data-do="keys">${ICONS.keys}<span>用按钮转</span></button></div>
 <div class="side"><button class="hear" data-do="hear" aria-label="再听一遍">${ICONS.sound}<span>再听一遍</span></button><div class="desk" data-size="${small(c.level) ? 'big' : ''}"><div class="page"></div></div>
-<footer><button data-do="prev" class="round" aria-label="上一页">${ICONS.back}</button><span class="count"></span><button data-do="next" class="main"><span></span>${ICONS.next}</button></footer></div></div>`;
+<footer><button data-do="prev" class="round" aria-label="上一页">${ICONS.back}</button><span class="count"></span><button data-do="next" class="main"><span></span>${ICONS.next}</button><button data-do="finish" class="main ready" hidden>${ICONS.done}<span>这一课学完了</span></button></footer></div></div>`;
     voice.onLine = (_t, on) => { this.el.querySelector('.hear')?.classList.toggle('on', on); };
     if (stage) {
       this.$('.slot').append(stage.canvas);
@@ -93,7 +93,7 @@ export class Player {
     this.opt.turned?.(this.at, this.course.slides.length);
     this.$('.count').textContent = this.course.slides.length > 1 ? `${this.at + 1} / ${this.course.slides.length}` : '';
     this.$<HTMLButtonElement>('[data-do=prev]').disabled = this.at === 0;
-    const last = this.at === this.course.slides.length - 1; this.$('[data-do=next]').hidden = last; this.$('[data-do=next]').classList.remove('ready'); this.$('[data-do=next] span').textContent = last ? '' : NEXT[this.course.slides[this.at + 1].kind] ?? '下一页'; this.calm(); this.$('.goal').classList.remove('zoom'); this.$('.view').classList.remove('party');
+    const last = this.at === this.course.slides.length - 1; this.$('[data-do=next]').hidden = last; this.$('[data-do=finish]').hidden = this.now.kind !== 'ask'; this.$('[data-do=next]').classList.remove('ready'); this.$('[data-do=next] span').textContent = last ? '' : NEXT[this.course.slides[this.at + 1].kind] ?? '下一页'; this.calm(); this.$('.goal').classList.remove('zoom'); this.$('.view').classList.remove('party');
     this.el.dataset.kind = s.kind === 'task' ? s.task.kind : s.kind; this.$('footer').hidden = this.course.mode === 'free';
     this.goal(null); this.alone(false); this.hint(null);
     this.$('.desk').scrollTop = 0;
@@ -373,12 +373,12 @@ ${setup && setup.length <= 24 ? `<details class="mine"><summary>拿真魔方一�
   // ---- 说一说 ----
   private ask() {
     const l = this.course.lesson!; this.set(l.puzzle, poly(l.puzzle).start, null, 'look');
-    this.write({ kicker: '讲给大人听', title: l.ask[0], html: `<div class="talkback"><button data-do="answer">${ICONS.help}<span>听听老师怎么说</span></button><p class="answer" hidden>${this.t(l.ask[1])}</p></div><div class="offline"><h3>放下屏幕，练一练</h3><p>${this.t(l.real)}</p><button data-do="real">${ICONS.sound}<span>念给我听</span></button></div><p><button class="main" data-do="finish">${ICONS.done}<span>这一课学完了</span></button></p>` });
+    this.write({ kicker: '讲给大人听', title: l.ask[0], html: `<div class="talkback"><button data-do="answer">${ICONS.help}<span>听听老师怎么说</span></button><p class="answer" hidden>${this.t(l.ask[1])}</p></div><div class="offline"><h3>放下屏幕，练一练</h3><p>${this.t(l.real)}</p><button data-do="real">${ICONS.sound}<span>念给我听</span></button></div>` });
     void this.say(l.ask[0]);
   }
   private finish() {
     const text = this.opt.finish(), n = this.opt.next();
-    this.sound.yes(); this.alone(true); this.write({ title: '学完了', text, html: `<div class="stars" aria-hidden="true">${ICONS.star.repeat(3)}</div><div class="acts">${n ? `<button class="main" data-do="onward"><span>下一课：${this.t(n.title)}</span>${ICONS.next}</button>` : ''}<button data-do="close"><span>回课程表</span></button></div>` }); void this.say(text);
+    this.$('[data-do=finish]').hidden = true; this.sound.yes(); this.alone(true); this.write({ title: '学完了', text, html: `<div class="stars" aria-hidden="true">${ICONS.star.repeat(3)}</div><div class="acts">${n ? `<button class="main" data-do="onward"><span>下一课：${this.t(n.title)}</span>${ICONS.next}</button>` : ''}<button data-do="close"><span>回课程表</span></button></div>` }); void this.say(text);
   }
 
   // ---- 自由转 ----

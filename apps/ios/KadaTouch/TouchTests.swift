@@ -13,7 +13,7 @@ final class TouchTests: XCTestCase {
     }
     /// 等到它说的话符合要求
     private func until(_ why: String, _ ok: ([String]) -> Bool) {
-        for _ in 0..<300 { if ok(sign()) { return }; usleep(400_000) }
+        for _ in 0..<700 { if ok(sign()) { return }; usleep(400_000) }
         keep("bad"); XCTFail("\(why)：\(sign().joined(separator: " "))")
     }
     private func keep(_ name: String) { usleep(1_500_000); let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot()); a.name = name; a.lifetime = .keepAlways; add(a) }

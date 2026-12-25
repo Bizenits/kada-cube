@@ -25,7 +25,7 @@
     if (s.kind === 'talk') return tap(go);
     if (s.kind === 'demo') { const d = p.demo; if (d.playing) return { do: 'wait' }; if (d.at === d.ids.length) return tap(go); return tap($(job.play ? '[data-do=play]' : '[data-do=more]')); }
     if (s.kind === 'book') { if (!p.drill) { if (asked === 'book') { asked = ''; return tap(go); } const c = $('[data-card]'); if (c) return tap(c); return tap($('[data-do=mine]')); } if (p.drill.done) { asked = 'book'; return tap($('[data-do=book]')); } }
-    if (s.kind === 'ask') { const f = $('[data-do=finish]'); if (f) return tap(f); return { do: 'end', ok: app().store.learned(p.course.lesson.id) }; }
+    if (s.kind === 'ask') { const f = $('[data-do=finish]:not([hidden])'); if (f) return tap(f); return { do: 'end', ok: app().store.learned(p.course.lesson.id) }; }
     if (s.kind === 'task') {
       const t = s.task;
       if (t.kind === 'timer') return tap(go);
