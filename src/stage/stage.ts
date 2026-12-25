@@ -1,12 +1,9 @@
 import { Raycaster, Vector3, WebGLRenderer } from 'three';
-import type { State } from '../poly/engine.ts';
-import { poly } from '../poly/puzzles.ts';
+import { Album } from './album.ts';
 import { PolyAct } from './polyact.ts';
-import { PolyScene, type Focus } from './polyscene.ts';
 
 export const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 interface Anim { step(ms: number): boolean }
-const PHOTO = 260;
 
 /** 把三维场景接到网页画布上：画出来、动起来、接住孩子的手指，也负责拍“做好的样子” */
 export class Stage {
@@ -23,10 +20,19 @@ export class Stage {
   w = 1; h = 1;
   calm = false;
 
-  constructor(readonly canvas: HTMLCanvasElement) {
-    this.gl = new WebGLRenderer({ canvas, antialias: true, alpha: true });
-    this.gl.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  private readonly album: Album;
+  private lost = 0;
+  /** 换过几次画布 */
+  revived = 0;
+
+  constructor(public canvas: HTMLCanvasElement, dark?: (w: number, h: number) => HTMLCanvasElement) {
+    this.gl = this.start(canvas); this.album = new Album(this.paper, dark);
+  }
+  private start(canvas: HTMLCanvasElement) {
+    const gl = new WebGLRenderer({ canvas, antialias: true, alpha: true });
+    gl.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.poly.listen(canvas); canvas.addEventListener('webglcontextrestored', () => { this.drawn = ''; });
+    return gl;
   }
   /** 下一帧一定重画 */
   redraw() { this.drawn = ''; }
@@ -47,6 +53,7 @@ export class Stage {
   /** 每一帧 */
   frame(ms: number) {
     this.clock += ms;
+    if (this.gl.getContext().isContextLost()) { this.drawn = ''; if ((this.lost += ms) > 1500) this.revive(); } else this.lost = 0;
     const box = this.canvas.getBoundingClientRect();
     if (box.width && (box.width !== this.w || box.height !== this.h)) { this.w = box.width; this.h = box.height; this.gl.setSize(this.w, this.h, false); }
     for (const a of [...this.anims]) if (a.step(ms)) this.anims.delete(a);
@@ -58,33 +65,12 @@ export class Stage {
     this.drawn = now; this.quiet = 0; this.gl.render(s.scene, s.camera);
   }
 
-  /** 把画布左下角刚画好的一块抄出来。直接读像素：在 iPad 上抄整张画布，偶尔会抄到上一帧 */
-  copy(out: HTMLCanvasElement, px: number): boolean {
-    let ink = false;
-    const gl = this.gl.getContext(), raw = new Uint8Array(px * px * 4), page = this.paper(px, px), g = page.getContext('2d'); if (!g) return false;
-    gl.readPixels(0, 0, px, px, gl.RGBA, gl.UNSIGNED_BYTE, raw);
-    const img = g.createImageData(px, px), d = img.data;
-    for (let y = 0; y < px; y++) for (let x = 0, from = (px - 1 - y) * px * 4, to = y * px * 4; x < px; x++, from += 4, to += 4) {
-      const a = raw[from + 3]; if (!a) continue; ink = true; const k = 255 / a;
-      d[to] = raw[from] * k; d[to + 1] = raw[from + 1] * k; d[to + 2] = raw[from + 2] * k; d[to + 3] = a;
-    }
-    g.putImageData(img, 0, 0); out.getContext('2d')?.drawImage(page, 0, 0, out.width, out.height); return ink;
-  }
-  private lens: PolyScene | null = null;
-  private album = new Map<string, HTMLCanvasElement>();
   /** 拍一张照片。和课上的魔方用同一套画法，所以一定对得上 */
-  photo(id: string, state: State | null, focus: Focus | null, view: { yaw: number; pitch: number }, marks = false): HTMLCanvasElement | null {
-    const p = poly(id), key = [id, state?.join('') ?? '', focus ? `${focus.cells.join()}/${focus.only?.cells.join() ?? ''}/${focus.only?.colour ?? ''}` : '', view.yaw, view.pitch, marks].join('|'), old = this.album.get(key);
-    if (old) return old;
-    const lens = this.lens ??= new PolyScene(this.paper), ratio = this.gl.getPixelRatio(), out = this.paper(PHOTO, PHOTO);
-    if (this.w < PHOTO || this.h < PHOTO) { this.gl.setSize(Math.max(PHOTO, this.w), Math.max(PHOTO, this.h), false); this.w = this.h = 0; }
-    lens.setPuzzle(p, view, marks); if (state) lens.setState(state); lens.focus(focus); lens.bare(id === 'mirror'); lens.frame(PHOTO, PHOTO);
-    this.drawn = ''; this.gl.setViewport(0, 0, PHOTO, PHOTO); this.gl.render(lens.scene, lens.camera);
-    const ink = this.copy(out, Math.round(PHOTO * ratio));
-    if (this.w) this.gl.setViewport(0, 0, this.w, this.h);
-    if (!ink) return null; // 白卷不收进相册
-    if (this.album.size > 160) this.album.delete(this.album.keys().next().value!);
-    this.album.set(key, out);
-    return out;
+  photo(...what: Parameters<Album['photo']>) { return this.album.photo(...what); }
+
+  /** 显卡把画布收走了，又一直不还：换一块新画布，接着画。上到哪一步不受影响 */
+  private revive() {
+    const old = this.canvas, fresh = old.cloneNode(false) as HTMLCanvasElement;
+    old.replaceWith(fresh); this.gl.dispose(); this.canvas = fresh; this.gl = this.start(fresh); this.w = this.h = 0; this.lost = 0; this.revived++;
   }
 }

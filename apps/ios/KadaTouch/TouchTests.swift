@@ -43,7 +43,8 @@ final class TouchTests: XCTestCase {
     /// 上到一半：转屏幕、回主屏幕、整个关掉，再回来，都还在原来那一页
     func testComeBack() throws {
         continueAfterFailure = false
-        let page = { (s: [String]) in s.count > 5 && s[1] == "5-2" && s[2] == "1" }
+        // 在那一页，而且魔方看得见
+        let page = { (s: [String]) in s.count > 7 && s[1] == "5-2" && s[2] == "1" && (Int(s[7].split(separator: ",")[0].dropFirst(4)) ?? 0) > 8 }
         XCUIDevice.shared.orientation = .portrait
         start("{\"stay\":\"5-2\"}"); until("没有翻到第 2 页") { page($0) && $0[5] == "tall" }; keep("life-tall")
         XCUIDevice.shared.orientation = .landscapeLeft; until("转成横的，不对") { page($0) && $0[5] == "wide" && Double($0[3])! > Double($0[4])! }; keep("life-wide"); sleep(5); keep("life-wide2")

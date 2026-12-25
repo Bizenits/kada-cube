@@ -64,6 +64,7 @@ if (job.life) {
   const rows = () => run(`(()=>{const a=document.querySelector('.board .slot').getBoundingClientRect(),b=document.querySelector('.desk').getBoundingClientRect(),out=[...document.querySelectorAll('.desk button')].filter(x=>x.scrollWidth>x.clientWidth+1).length;return (innerHeight>=innerWidth?b.top>=a.bottom-2:b.left>=a.right-2)&&!out})()`);
   want('转过屏幕，排版跟着变', await rows());
   sh('settings', 'put', 'system', 'user_rotation', String(at)); await sleep(2000);
+  await run('__walk.steal()'); await sleep(4500); const st = await run('JSON.stringify(__walk.state())'); note({ steal: st }); want('显卡收走画布，自己换一块接着画', JSON.parse(st).revived === 1 && JSON.parse(st).ink > 8); snap('life-stolen');
   sh('settings', 'put', 'global', 'always_finish_activities', '1'); key('KEYCODE_HOME'); await sleep(2500); sh('am', 'start', '-n', `${APP}/.MainActivity`); await sleep(4000); await join(); want('被系统关掉再回来，还在同一页', await run('kadaApp.player?.at===1')); sh('settings', 'put', 'global', 'always_finish_activities', '0');
   key('KEYCODE_BACK'); await sleep(900); want('返回键回到课程表', (await place()) === 'home'); snap('life-home');
   await launch(); want('关掉再开，记得上到哪一课', (await run(`document.querySelector('.go').textContent`)).includes('5-2')); await run(`document.querySelector('.go').click()`); want('接着上，回到那一页', await run('kadaApp.player.at===1'));

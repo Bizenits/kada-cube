@@ -71,6 +71,11 @@
   }
   /** 显卡偶尔交白卷，应用会过一会儿再拍。这里最多等 8 秒，还是空的才算错 */
   async function healed() { const t = Date.now(); for (let c; (c = $('.goal:not([hidden]) canvas')) && blank(c) && Date.now() - t < 8000;) await sleep(100); return Date.now() - t; }
+  /** 课上的魔方现在看不看得见：数一数画布上有东西的点，百分之几 */
+  function ink() { const st = app().stage; st.frame(0); const c = document.createElement('canvas'); c.width = 100; c.height = 75; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(st.canvas, 0, 0, 100, 75); const d = g.getImageData(0, 0, 100, 75).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 200) n++; return Math.round(n / 75); }
+  walk.ink = ink; walk.state = () => { const st = app().stage; return { ink: ink(), lost: st.gl.getContext().isContextLost(), revived: st.revived }; };
+  /** 假装显卡把画布收走，而且不还 */
+  walk.steal = () => app().stage.gl.getContext().getExtension('WEBGL_lose_context').loseContext();
   function blank(c) {
     const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0, x = 0, y = 0;
     for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) { n++; const k = i / 4; x += k % c.width; y += Math.floor(k / c.width); }
@@ -115,7 +120,7 @@
   /** 打开一课，翻到第 2 页，然后一直报告自己在哪里。stay 写 back 就是接着上 */
   async function life(id) {
     const go = $('.go'); if (id === 'back') { if (!go) { say('lost'); return; } go.click(); } else { $(`.level [data-lesson="${id}"]`).click(); await frame(); $('[data-do=next]').click(); }
-    for (let n = 0; ; n++) { await sleep(300); const p = player(); say(`here ${p ? `${p.course.lesson?.id} ${p.at}` : 'home'} ${innerWidth} ${innerHeight} ${document.documentElement.classList.contains('tall') ? 'tall' : 'wide'} ${n}`); }
+    for (let n = 0; ; n++) { await sleep(300); const p = player(); say(`here ${p ? `${p.course.lesson?.id} ${p.at}` : 'home'} ${innerWidth} ${innerHeight} ${document.documentElement.classList.contains('tall') ? 'tall' : 'wide'} ${n} ${p ? JSON.stringify(walk.state()).replace(/[{}"]/g, '') : ''}`); if (n === 6) walk.steal(); }
   }
   /** 只说不做：告诉外面下一下该做什么 */
   async function watch(id) {
