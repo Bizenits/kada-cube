@@ -332,7 +332,7 @@ ${setup && setup.length <= 24 ? `<details class="mine"><summary>拿真魔方一�
     const more = this.won < s.count;
     this.note(clean ? (target ? '做好了，和图上一样。' : '做好了。') : '做好了。这次看了提示，再来一题，试试不看。', 'good'); this.party(); void this.say(!clean ? '做好了。再来一题，试试不看提示。' : small(this.course.level) ? '太棒了！' : target ? '做好了！和图上一模一样。' : '做好了！');
     const k = this.page.querySelector('.kicker'); if (k && s.count > 1) k.textContent = k.textContent!.replace(/做对 \d+/, `做对 ${this.won}`);
-    acts.innerHTML = `<button data-do="another" class="${more ? 'main' : ''}">${ICONS.again}<span>${more ? '下一题' : '再来一题'}</span></button>`;
+    acts.innerHTML = `<button data-do="another" class="${more ? 'main' : ''}">${more ? ICONS.next : ICONS.again}<span>${more ? '下一题' : '再来一题'}</span></button>`;
     if (!more) this.win();
     // 小小孩不用再点一下，庆祝完自己出下一题
     else if (small(this.course.level) && this.course.mode !== 'exam') setTimeout(() => { if (this.auto && run === this.run && this.drill === d) this.deal(s); }, 2600);

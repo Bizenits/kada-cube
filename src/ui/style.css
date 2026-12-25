@@ -102,7 +102,7 @@ section.play>header{display:flex;align-items:center;gap:calc(16*var(--u));paddin
 .side{position:relative;display:flex;flex-direction:column;min-height:0;background:#fff;border-radius:calc(32*var(--u));overflow:hidden}
 .hear{position:absolute;right:calc(14*var(--u));top:calc(14*var(--u));z-index:1;display:flex;align-items:center;gap:6px;min-height:max(46px,calc(48*var(--u)));padding:0 calc(16*var(--u));border-radius:99px;background:var(--sw);font-size:calc(16*var(--u));font-weight:600;white-space:nowrap}.hear svg{width:calc(24*var(--u));height:calc(24*var(--u))}.hear.on{background:var(--s);color:var(--on)}
 .desk{flex:1 1 0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(26*var(--u)) calc(26*var(--u)) calc(16*var(--u));min-height:0}
-.kicker{color:var(--soft);font-size:calc(17*var(--u));min-height:calc(42*var(--u));padding-right:calc(140*var(--u))}
+.kicker{color:var(--soft);font-size:calc(17*var(--u));min-height:max(44px,calc(42*var(--u)));padding-right:calc(140*var(--u))}
 .desk h2{font-size:calc(32*var(--u));line-height:1.32;font-weight:800;text-wrap:balance}
 .desk h2:first-child{padding-right:calc(140*var(--u))}
 .desk .say{font-size:calc(25*var(--u));line-height:1.55;margin-top:calc(10*var(--u));min-height:3.1em;text-wrap:pretty}
@@ -143,7 +143,7 @@ section[data-kind=book] .board.solo .page{max-width:1100px}
 .tall .learn{grid-template-columns:minmax(0,1fr)}.tall .rail{position:static;grid-template-columns:repeat(9,1fr);gap:calc(6*var(--u))}.tall .rail button{grid-template-columns:1fr;justify-items:center;align-content:center;gap:0;min-height:calc(82*var(--u));padding:4px 2px calc(10*var(--u));text-align:center}.tall .rail span{font-size:calc(14*var(--u))}
 .tall .hero{grid-template-columns:minmax(0,1fr);gap:calc(16*var(--u))}.tall .sheets{grid-template-columns:minmax(0,1fr)}
 .tall section.play>header{flex-wrap:wrap}.tall .play .name{text-align:center}.tall .steps{order:9;flex:1 0 100%}
-.tall .board{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,54fr) minmax(0,46fr);padding-left:calc(var(--l) + 16*var(--u))}.tall .board.solo{grid-template-rows:minmax(0,1fr)}
+.tall .board{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,51fr) minmax(0,49fr);padding-left:calc(var(--l) + 16*var(--u))}.tall .board.solo{grid-template-rows:minmax(0,1fr)}
 .tall .desk .say{min-height:0}
 @media(max-width:600px){
  .bar{padding-left:12px;padding-right:12px;gap:8px}.brand b{display:none}.bar nav button{padding:0 12px;gap:5px}.bar nav svg{display:none}
