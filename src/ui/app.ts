@@ -1,4 +1,5 @@
 /** 整个网页：课程表、上课、图鉴、家长页之间怎么走 */
+import { paste } from './paste.ts';
 import { KIDS, poly } from '../poly/puzzles.ts';
 import { Stage } from '../stage/stage.ts';
 import { lessonById, LESSONS, LEVELS } from '../tutorial/levels/index.ts';
@@ -66,7 +67,7 @@ export class App {
   /** 魔方的小图和课上的魔方是同一套画法。一帧画两张，不让页面卡住 */
   private photos() {
     const run = ++this.run, list = [...this.el.querySelectorAll<HTMLCanvasElement>('[data-photo]')];
-    const some = () => { if (run !== this.run || !this.stage) return; for (const c of list.splice(0, 2)) { const id = c.dataset.photo!; c.getContext('2d')?.drawImage(this.stage.photo(id, null, null, VIEWS[id]), 0, 0); } if (list.length) requestAnimationFrame(some); };
+    const some = () => { if (run !== this.run || !this.stage) return; for (const c of list.splice(0, 2)) { const id = c.dataset.photo!; paste(this.stage, c, () => run === this.run, id, null, null, VIEWS[id]); } if (list.length) requestAnimationFrame(some); };
     // 先让字出来，再慢慢画图：旧平板第一次画立体的东西要等一会儿
     requestAnimationFrame(() => setTimeout(some));
   }

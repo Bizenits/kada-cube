@@ -36,3 +36,13 @@ describe('横着拿和竖着拿', () => {
     turn(800, 1280); expect(is()).toBe(true); turn(1280, 800); expect(is()).toBe(false);
   });
 });
+
+describe('显卡交白卷', () => {
+  it('参考图没画出来，过一会儿再画；离开了就不画', () => {
+    vi.useFakeTimers(); const r = open(), desk = r.desk, real = desk.photo.bind(desk); let blank = 3, asked = 0;
+    desk.photo = ((id: string, s: readonly number[] | null) => { asked++; return blank-- > 0 ? null : real(id, s); }) as never;
+    r.app.learn(LESSONS.find(l => l.id === '1-4')!); const p = r.player(); p.go(p.course.slides.findIndex((s: any) => s.kind === 'follow'));
+    expect(asked).toBe(1); vi.advanceTimersByTime(1000); expect(asked).toBe(4); expect(desk.photos.length).toBeGreaterThan(0); vi.advanceTimersByTime(1000); expect(asked).toBe(4);
+    blank = 99; p.go(p.at - 1); const n = asked; p.go(p.at + 1); expect(asked).toBe(n + 1); r.app.show('home'); vi.advanceTimersByTime(2000); expect(asked).toBe(n + 1); vi.useRealTimers();
+  });
+});

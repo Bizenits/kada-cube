@@ -1,6 +1,7 @@
 /** 上课：一页一页往下走。讲解、示范、跟着做、自己做，都在这里 */
 import type { State } from '../poly/engine.ts';
 import { poly } from '../poly/puzzles.ts';
+import { paste } from './paste.ts';
 import type { Stage } from '../stage/stage.ts';
 import type { Focus } from '../stage/polyscene.ts';
 import { Drill } from '../tutorial/drill.ts';
@@ -77,7 +78,7 @@ ${steps ? `<ol class="steps">${steps}</ol>` : ''}
   private say(text: string, quiet = false) { return text ? this.voice.say(this.t(text), quiet) : Promise.resolve(); }
   /** 应用退到后台：示范停下，说话停下，计时不算 */
   rest() { if (this.demo?.playing) void this.play(); this.voice.hush(); this.timer?.halt(); }
-  stop() { this.run++; this.voice.hush(); this.timer?.stop(); this.timer = null; if (this.stage) { this.stage.poly.hint(0, null); this.stage.poly.mode = 'look'; this.stage.still(); } }
+  stop() { this.run++; this.pictures++; this.voice.hush(); this.timer?.stop(); this.timer = null; if (this.stage) { this.stage.poly.hint(0, null); this.stage.poly.mode = 'look'; this.stage.still(); } }
 
   // ---- 翻页 ----
   /** 这一页不用看魔方，文字放中间 */
@@ -118,12 +119,12 @@ ${steps ? `<ol class="steps">${steps}</ol>` : ''}
     const icons = kid || ids.length <= 10;
     box.innerHTML = ids.map(id => `<button data-key="${id}" aria-label="${stepWord(p.id, id) || notation(p.id, id)}">${icons ? mini(p, this.view(p.id), id) : ''}<b>${kid ? '' : notation(p.id, id)}</b></button>`).join('');
   }
+  private pictures = 0;
   private goal(c: Case | null, now?: State) {
-    const box = this.$('.goal'), target = c && now ? c.target(now) : null; box.hidden = !target || !this.stage;
+    const turn = ++this.pictures, box = this.$('.goal'), target = c && now ? c.target(now) : null; box.hidden = !target || !this.stage;
     if (!target || !this.stage) return;
     this.$('.goal small').textContent = this.puzzle === 'mirror' && c!.focus ? '金色的要这样' : '做好是这样';
-    const pic = this.stage.photo(this.puzzle, target, c!.focus, this.view(this.puzzle), this.opt.marks), g = this.$<HTMLCanvasElement>('.goal canvas').getContext('2d');
-    if (g) { g.clearRect(0, 0, 260, 260); g.drawImage(pic, 0, 0); }
+    paste(this.stage, this.$<HTMLCanvasElement>('.goal canvas'), () => turn === this.pictures, this.puzzle, target, c!.focus, this.view(this.puzzle), this.opt.marks);
   }
   private write(o: { kicker?: string; title: string; text?: string; html?: string }) {
     this.page.innerHTML = `${o.kicker ? `<p class="kicker">${o.kicker}</p>` : ''}<h2>${this.t(o.title)}</h2>${o.text === undefined ? '' : `<p class="say">${this.t(o.text)}</p>`}${o.html ?? ''}`;
@@ -353,7 +354,7 @@ ${setup && setup.length <= 24 ? `<details class="mine"><summary>拿真魔方一�
     this.write({ kicker: `一共 ${l.demos.length} 条`, title: '公式表', text: '点一张图，看示范，再跟着做。不用一天学完。', html: `<ul class="cards">${l.demos.map((d, i) => `<li><button data-card="${i}"><canvas width="260" height="260" data-demo="${i}"></canvas><b>${d.title}</b></button></li>`).join('')}</ul>` });
     this.ready(); const run = this.run, list = [...this.el.querySelectorAll<HTMLCanvasElement>('[data-demo]')];
     // 图多，一帧画几张，不让页面卡住
-    const some = () => { if (run !== this.run || !this.stage) return; for (const c of list.splice(0, 4)) { const d = demoCase(l.puzzle, l.demos[Number(c.dataset.demo)]); c.getContext('2d')?.drawImage(this.stage.photo(l.puzzle, d.start, d.focus, { yaw: 0, pitch: 62 }), 0, 0); } if (list.length) requestAnimationFrame(some); };
+    const some = () => { if (run !== this.run || !this.stage) return; for (const c of list.splice(0, 4)) { const d = demoCase(l.puzzle, l.demos[Number(c.dataset.demo)]); paste(this.stage, c, () => run === this.run, l.puzzle, d.start, d.focus, { yaw: 0, pitch: 62 }); } if (list.length) requestAnimationFrame(some); };
     some();
   }
   private open(i: number) { this.card = i; this.run++; this.alone(false); this.show(this.course.lesson!.demos[i]); this.page.insertAdjacentHTML('beforeend', `<div class="acts"><button data-do="mine">${ICONS.next}<span>我来转</span></button><button data-do="book">${ICONS.keys}<span>回到公式表</span></button></div>`); }
