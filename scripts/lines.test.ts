@@ -14,7 +14,7 @@ it.skipIf(!process.env.LINES)('列台词', () => {
   for (const s of Object.values(SONGS)) { add(s.name, 'song'); s.lines?.forEach(x => add(x, 'song')); }
   const tasks = (id: string, ts: readonly any[], from: string) => { for (const t of ts) { const on = t.on ?? id; add(t.ask, `${from} ask`); add(t.tip, `${from} tip`); add(t.no, `${from} no`); add(t.why, `${from} why`);
     if (t.kind === 'call') t.ids.forEach((m: string) => add(stepWord(on, m), 'step'));
-    if (t.kind === 'face') for (let i = 0; i < 40; i++) add(`把${faceCase(rng, poly(on).start).name}转到前面来`, 'face');
+    if (t.kind === 'face') { let now = poly(on).start; for (let i = 0; i < 60; i++) { const c = faceCase(rng, now); add(`把${c.name}转到前面来`, 'face'); now = c.target(now)!; } }
     if (t.kind === 'solve') for (let i = 0; i < 25; i++) { const c = solveCase(on, t, rng); let s = c.start; for (let k = 0; k < 60 && !c.goal(s); k++) { const g = c.think(s); if (!g?.length) break; groups(g, on, 'think'); s = poly(on).run(s, g.flatMap((x: any) => x.ids)); } }
     if (t.kind === 'cases') t.list.forEach((_: any, i: number) => groups(algCase(on, t, i, rng).think(algCase(on, t, i, rng).start), on, 'think')); } };
   for (const l of LESSONS) {
