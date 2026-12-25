@@ -1,0 +1,8 @@
+{"id":"7-4","touch":"end ok","swipes":5}
+{"id":"8-3","touch":"end ok","swipes":19}
+{"id":"9-8","touch":"end ok","swipes":42}
+{"first":"6784 ms"}
+{"first":"3409 ms"}
+{"first":"2753 ms"}
+{"first":"2846 ms"}
+{"bad":0}
