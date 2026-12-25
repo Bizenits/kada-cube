@@ -14,13 +14,16 @@ async function join() {
       const pid = sh('pidof', APP); adb('forward', 'tcp:9333', `localabstract:webview_devtools_remote_${pid}`);
       const page = (await (await fetch('http://127.0.0.1:9333/json')).json()).find(p => p.type === 'page' && p.url.includes('kada')); if (!page) throw 0;
       socket = new WebSocket(page.webSocketDebuggerUrl); await new Promise((r, x) => { socket.onopen = r; socket.onerror = x; });
-      socket.onmessage = e => { const m = JSON.parse(e.data); open.get(m.id)?.(m); open.delete(m.id); }; return;
+      socket.onmessage = e => { const m = JSON.parse(e.data); open.get(m.id)?.(m); open.delete(m.id); }; socket.onclose = () => { for (const f of open.values()) f({ error: '网页断开了' }); open.clear(); }; return;
     } catch { await sleep(1000); }
   }
   throw Error('接不上应用里的网页');
 }
 const run = code => new Promise((r, x) => { const id = ++count; open.set(id, m => { const v = m.result; if (m.error || v?.exceptionDetails) x(Error(JSON.stringify(m.error ?? v.exceptionDetails.exception?.description))); else r(v.result.value); }); socket.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression: code, returnByValue: true, awaitPromise: true } })); });
-const launch = async () => { sh('am', 'force-stop', APP); sh('am', 'start', '-W', '-n', `${APP}/.MainActivity`); await join(); for (let i = 0; i < 100 && !(await run('!!window.kadaApp')); i++) await sleep(200); await run(readFileSync(new URL('../probe.js', import.meta.url), 'utf8')); };
+const once = async () => { sh('am', 'force-stop', APP); sh('am', 'start', '-W', '-n', `${APP}/.MainActivity`); await join(); for (let i = 0; i < 100 && !(await run('!!window.kadaApp')); i++) await sleep(200); await run(readFileSync(new URL('../probe.js', import.meta.url), 'utf8')); };
+
+/** 应用刚打开时网页可能重来一次，断开了就再接 */
+const launch = async () => { for (let i = 0; ; i++) { try { await once(); await sleep(1500); await run('1'); return; } catch (e) { note({ again: String(e.message) }); if (i === 3) { snap('bad-launch'); throw e; } } } };
 
 let bad = 0;
 if (job.all) {
