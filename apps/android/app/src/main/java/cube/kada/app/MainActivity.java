@@ -9,11 +9,9 @@ import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
-import android.view.ViewTreeObserver;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
@@ -39,7 +37,8 @@ public class MainActivity extends Activity {
     private static final int OLDEST = 84;
     private WebView web;
     private Speech speech;
-    private volatile boolean drawn;
+    /** 网页画好以前，盖在上面的启动画面 */
+    private View cover;
     private String edges = "";
     /** 正在上课；画面被系统关掉重开时，回到那一页 */
     private volatile boolean held;
@@ -61,16 +60,6 @@ public class MainActivity extends Activity {
             @Override public void voice(boolean ok) { tell("voice(" + ok + ")"); }
         });
         open();
-        // 网页画好以前，一直留着启动画面；最多等 6 秒
-        final View root = findViewById(android.R.id.content);
-        final long since = SystemClock.uptimeMillis();
-        root.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
-            @Override public boolean onPreDraw() {
-                if (!drawn && SystemClock.uptimeMillis() - since < 6000) return false;
-                root.getViewTreeObserver().removeOnPreDrawListener(this);
-                return true;
-            }
-        });
     }
 
     private static boolean tooOld() {
@@ -113,9 +102,13 @@ public class MainActivity extends Activity {
         root.setBackgroundColor(0xffffffff);
         root.addView(web, new FrameLayout.LayoutParams(-1, -1));
         root.setOnApplyWindowInsetsListener((v, in) -> { fit(in); return in; });
+        cover = new View(this); cover.setBackgroundResource(R.drawable.launch);
+        root.addView(cover, new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
+        root.postDelayed(this::uncover, 6000);
         web.loadUrl(HOME);
     }
+    private void uncover() { final View c = cover; cover = null; if (c != null) c.animate().alpha(0).setDuration(200).withEndAction(() -> ((FrameLayout) c.getParent()).removeView(c)); }
     /** 刘海、圆角和系统栏占掉的地方，告诉网页让开 */
     private void fit(WindowInsets in) {
         float d = getResources().getDisplayMetrics().density; int t, r, b, l;
@@ -159,6 +152,6 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void buzz() { runOnUiThread(() -> { if (web != null) web.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); }); }
         @JavascriptInterface public void awake(boolean on) { runOnUiThread(() -> { if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); }); }
         @JavascriptInterface public void hold(boolean on) { held = on; }
-        @JavascriptInterface public void ready() { runOnUiThread(() -> { drawn = true; findViewById(android.R.id.content).invalidate(); }); }
+        @JavascriptInterface public void ready() { runOnUiThread(() -> { if (web != null) web.postVisualStateCallback(1, new WebView.VisualStateCallback() { @Override public void onComplete(long id) { uncover(); } }); }); }
     }
 }
