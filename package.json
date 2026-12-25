@@ -1,0 +1,23 @@
+{
+  "name": "kada-cube",
+  "version": "0.1.0",
+  "private": true,
+  "description": "给孩子的魔方启蒙网页：先教步骤，再自己来",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@napi-rs/canvas": "^1.2.1",
+    "@types/three": "^0.188.0",
+    "jsdom": "^31.3.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  }
+}
