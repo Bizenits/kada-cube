@@ -26,6 +26,8 @@ describe('放下再回来', () => {
   it('退到后台：示范停下，计时不算', () => {
     vi.useFakeTimers(); vi.advanceTimersByTime(50); const r = open(); r.app.learn(LESSONS.find(l => l.id === '5-2')!); const p = r.player(); p.go(p.course.slides.findIndex((s: any) => s.kind === 'demo')); r.click('[data-do=play]'); expect(p.demo.playing).toBe(true);
     p.rest(); expect(p.demo.playing).toBe(false); p.rest(); expect(p.demo.playing).toBe(false);
+    // 示范刚自己开始：手指碰到按钮不算停，退到后台一定停
+    p.go(p.at); p.auto = true; r.click('[data-do=play]'); expect(p.demo.playing).toBe(true); p.began = performance.now(); r.click('[data-do=play]'); expect(p.demo.playing).toBe(true); p.rest(); expect(p.demo.playing).toBe(false);
     r.app.learn(LESSONS.find(l => l.id === '6-14')!); const q = r.player(); q.go(q.course.slides.findIndex((s: any) => s.task?.kind === 'timer')); r.click('[data-do=time]'); expect(q.timer.running).toBe(true); q.rest(); expect(q.timer.running).toBe(false); expect(q.timer.times.length).toBe(0); vi.useRealTimers();
   });
 });

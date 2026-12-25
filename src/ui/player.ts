@@ -79,7 +79,7 @@ export class Player {
   private get page() { return this.$('.page'); }
   private say(text: string, quiet = false) { return text ? this.voice.say(this.t(text), quiet) : Promise.resolve(); }
   /** 应用退到后台：示范停下，说话停下，计时不算 */
-  rest() { if (this.demo?.playing) void this.play(); this.voice.hush(); this.timer?.halt(); }
+  rest() { this.began = -1e9; if (this.demo?.playing) void this.play(); this.voice.hush(); this.timer?.halt(); }
   stop() { this.run++; this.pictures++; this.voice.hush(); this.timer?.stop(); this.timer = null; if (this.stage) { this.stage.poly.hint(0, null); this.stage.poly.mode = 'look'; this.stage.still(); } }
 
   // ---- 翻页 ----
