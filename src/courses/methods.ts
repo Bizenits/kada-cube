@@ -23,6 +23,7 @@ const twistAll = (corners: readonly number[], turns = 4, song = SONG.twist) => (
   lift();
   return out;
 };
+const homes = (cells: readonly number[]) => (v: View) => cells.filter(c => homeOk(v, c));
 const odd = (v: View, cells: readonly number[]) => {
   const at = cells.map(c => cells.findIndex(q => v.p.pos[c * v.p.n + v.s[c]] === v.p.pos[q * v.p.n + v.f]));
   let n = 0; at.forEach((a, i) => { for (let j = 0; j < i; j++) if (at[j] > a) n++; }); return n % 2 === 1;
@@ -50,13 +51,13 @@ function family(id: string): Chapter[] {
   const eo = (v: View) => count(topE, g => facesUp(p, v.s, g[0], UP));
   const four = N === 4;
   const list: Chapter[] = [
-    { id: 'daisy', total: 4, score: v => count(moms, g => ok(v, g) || flower(v, g)), acts: [...Ut, ...each("F F' F2 R R' L L' D D'"), ...Y], cells: [...moms.map(g => g[0]), ...p.centres.slice(0, 6)] },
-    { id: 'moms', total: 4, score: v => count(moms, g => ok(v, g)), acts: [...Ut, ...Y, act('F2')] },
-    { id: 'babies', total: 4, score: v => count(babies, c => homeOk(v, c)), acts: [...Ut, ...Y, act(SONG.up, 'up')], cells: [...moms.flat(), ...babies, ...p.centres] },
-    { id: 'dads', total: 4, score: v => count(dads, g => ok(v, g)), acts: [...Ut, ...Y, act(SONG.dadR, 'dadR'), act(SONG.dadL, 'dadL')], cells: [...moms.flat(), ...babies, ...dads.flat(), ...p.centres] },
+    { id: 'daisy', total: 4, mine: [...moms.flat(), ...p.centres], who: v => moms.filter(g => ok(v, g) || flower(v, g)).flat(), score: v => count(moms, g => ok(v, g) || flower(v, g)), acts: [...Ut, ...each("F F' F2 R R' L L' D D'"), ...Y], cells: [...moms.map(g => g[0]), ...p.centres.slice(0, 6)] },
+    { id: 'moms', total: 4, mine: moms.flat(), who: v => moms.filter(g => ok(v, g)).flat(), score: v => count(moms, g => ok(v, g)), acts: [...Ut, ...Y, act('F2')] },
+    { id: 'babies', total: 4, mine: babies, who: homes(babies), score: v => count(babies, c => homeOk(v, c)), acts: [...Ut, ...Y, act(SONG.up, 'up')], cells: [...moms.flat(), ...babies, ...p.centres] },
+    { id: 'dads', total: 4, mine: dads.flat(), who: v => dads.filter(g => ok(v, g)).flat(), score: v => count(dads, g => ok(v, g)), acts: [...Ut, ...Y, act(SONG.dadR, 'dadR'), act(SONG.dadL, 'dadL')], cells: [...moms.flat(), ...babies, ...dads.flat(), ...p.centres] },
     { id: 'cross', total: 3, score: v => { const n = eo(v); return n % 2 ? 0 : 1 + n / 2; }, acts: [...Ut, act(SONG.flower, 'flower'), ...(four ? [act(OLL_PARITY, 'parity1')] : [])] },
     { id: 'match', total: 1, score: v => (topE.every(g => ok(v, g)) ? 1 : 0), acts: [...Ut, ...Y, act(SONG.fish, 'fish')], cells: [...topE.flat(), ...moms.flat(), ...p.centres] },
-    { id: 'swap', total: 3, score: v => { if (odd(v, topC)) return 0; const n = count(topC, c => placed(v, c)); return n === 4 ? 3 : n ? 2 : 1; }, acts: [...Y, act(SONG.swap, 'swap'), ...(four ? [...Ut, act(SONG.fish, 'fish'), act(PLL_PARITY, 'parity2')] : [])] },
+    { id: 'swap', total: 3, who: v => topC.filter(c => placed(v, c)), score: v => { if (odd(v, topC)) return 0; const n = count(topC, c => placed(v, c)); return n === 4 ? 3 : n ? 2 : 1; }, acts: [...Y, act(SONG.swap, 'swap'), ...(four ? [...Ut, act(SONG.fish, 'fish'), act(PLL_PARITY, 'parity2')] : [])] },
     { id: 'twist', total: 1, score: v => (topC.every(c => homeOk(v, c)) ? 1 : 0), acts: [act(SONG.twist, 'twist')], direct: twistAll(topC) },
   ];
   return list;
@@ -68,8 +69,8 @@ function cube2(): Chapter[] {
   const p = poly('cube2'), babies = cellsOf(p, c => c[1] < 0), topC = cellsOf(p, c => c[1] > 0);
   const seat = (v: View) => v.p.group[v.f][1][1] > 0.99;
   return [
-    { id: 'seat', total: 1, score: v => (seat(v) ? 1 : 0), acts: each("x x' x2 y y' y2 z z'"), cells: babies },
-    { id: 'babies', total: 4, score: v => count(babies, c => homeOk(v, c)), acts: [...Ut, ...Y, act(SONG.up, 'up')], cells: babies },
+    { id: 'seat', total: 1, mine: p.frameCells, score: v => (seat(v) ? 1 : 0), acts: each("x x' x2 y y' y2 z z'"), cells: babies },
+    { id: 'babies', total: 4, mine: babies, who: homes(babies), score: v => count(babies, c => homeOk(v, c)), acts: [...Ut, ...Y, act(SONG.up, 'up')], cells: babies },
     { id: 'swap', total: 1, score: v => (topC.every(c => placed(v, c)) ? 1 : 0), acts: [...Ut, ...Y, act(SONG.swap, 'swap')] },
     { id: 'twist', total: 1, score: v => (topC.every(c => homeOk(v, c)) ? 1 : 0), acts: [act(SONG.twist, 'twist')], direct: twistAll(topC) },
   ];
@@ -86,8 +87,8 @@ function twisty(id: 'bead' | 'ivy', kid: string): Chapter[] {
   const mom = cellsOf(p, (_, k) => k === 'corner'), kids = cellsOf(p, (_, k) => k === kid), songs = [];
   for (const a of names) for (const b of names) if (a !== b) for (const [m, n] of [['', "'"], ["'", '']]) for (const [r, t] of [['', "'"], ["'", '']]) songs.push(act(`${a}${m} ${b}${r} ${a}${n} ${b}${t}`, 'hug'));
   return [
-    { id: 'turn', total: 4, score: v => count(mom, c => v.s[c] === 0), acts: names.flatMap(k => each(`${k} ${k}'`)), cells: mom },
-    { id: 'kids', total: kids.length, score: v => count(kids, c => homeOk(v, c)), acts: songs },
+    { id: 'turn', total: 4, mine: mom, who: v => mom.filter(c => v.s[c] === 0), score: v => count(mom, c => v.s[c] === 0), acts: names.flatMap(k => each(`${k} ${k}'`)), cells: mom },
+    { id: 'kids', total: kids.length, who: homes(kids), score: v => count(kids, c => homeOk(v, c)), acts: songs },
   ];
 }
 function pyraminx(): Chapter[] {
@@ -97,9 +98,9 @@ function pyraminx(): Chapter[] {
   // 小帽子和它下面那块连在一起，所以先看两者对不对得上，再一起转正
   const hat = (v: View, t: number) => v.s[t] === v.s[axial.find(a => v.p.pos[a * v.p.n] !== undefined && dot(p.cells[a].c, p.cells[t].c) > 1)!];
   return [
-    { id: 'hats', total: 4, score: v => count(tips, t => hat(v, t)), acts: each("u u' l l' r r' b b'"), cells: [...tips, ...axial] },
-    { id: 'turn', total: 4, score: v => count(axial, a => v.s[a] === v.f), acts: [...u, ...each("L L' R R' B B'")], cells: axial },
-    { id: 'floor', total: 3, score: v => count(floor, e => homeOk(v, e)), acts: [...u, ...y, act("R U' R'", 'right'), act("L' U L", 'left')], cells: [...axial, ...floor] },
+    { id: 'hats', total: 4, mine: [...tips, ...axial], score: v => count(tips, t => hat(v, t)), acts: each("u u' l l' r r' b b'"), cells: [...tips, ...axial] },
+    { id: 'turn', total: 4, mine: [], who: v => axial.filter(a => v.s[a] === v.f), score: v => count(axial, a => v.s[a] === v.f), acts: [...u, ...each("L L' R R' B B'")], cells: axial },
+    { id: 'floor', total: 3, mine: floor, who: homes(floor), score: v => count(floor, e => homeOk(v, e)), acts: [...u, ...y, act("R U' R'", 'right'), act("L' U L", 'left')], cells: [...axial, ...floor] },
     { id: 'roof', total: 1, score: v => (p.solved(v.s) ? 1 : 0), acts: [...u, ...y, act("R' U' R U' R' U' R", 'round'), act("R' L R L' U L' U' L", 'flip')] },
   ];
 }
@@ -107,11 +108,12 @@ function pyraminx(): Chapter[] {
 function burger3(): Chapter[] {
   const p = poly('burger3'), part = (kind: string, y: number) => cellsOf(p, (c, k) => k === kind && Math.round(c[1]) === y);
   const at = (cells: readonly number[], want: readonly number[]) => (v: View) => { const spots = new Set(want.map(q => p.pos[q * p.n + v.f])); return count(cells, c => spots.has(p.pos[c * p.n + v.s[c]])); };
+  const here = (cells: readonly number[]) => (v: View) => { const spots = new Set(cells.map(q => p.pos[q * p.n + v.f])); return cells.filter(x => spots.has(p.pos[x * p.n + v.s[x]])); };
   const e = part('edge', -1), c = part('corner', -1), m = part('edge', 0);
   return [
-    { id: 'edges', total: 4, score: at(e, e), acts: [...Ut, ...Y, ...each("F F' F2 R R' R2")], cells: e },
-    { id: 'corners', total: 4, score: at(c, c), acts: [...Ut, ...Y, act("R U R'", 'lift')], cells: [...e, ...c] },
-    { id: 'filling', total: 4, score: at(m, m), acts: [...Ut, ...Y, act("R F' U' R' F", 'fill')], cells: [...e, ...c, ...m] },
+    { id: 'edges', total: 4, mine: [...e, ...part('center', -1)], who: here(e), score: at(e, e), acts: [...Ut, ...Y, ...each("F F' F2 R R' R2")], cells: e },
+    { id: 'corners', total: 4, mine: c, who: here(c), score: at(c, c), acts: [...Ut, ...Y, act("R U R'", 'lift')], cells: [...e, ...c] },
+    { id: 'filling', total: 4, who: here(m), score: at(m, m), acts: [...Ut, ...Y, act("R F' U' R' F", 'fill')], cells: [...e, ...c, ...m] },
   ];
 }
 function cube4(): Chapter[] {
@@ -153,10 +155,10 @@ function cube4(): Chapter[] {
   const chaptersBefore = [(v: View) => on(v, DOWN, DOWN) === 4, (v: View) => on(v, UP, UP) === 4, (v: View) => sideScore(p, v, side) === 16];
   const rows = (v: View) => sideScore(p, v, side);
   return [
-    { id: 'white', total: 4, score: best, acts: [...Ut, ...Y, ...each('F F2 R R2'), act('F\''), act("R'"), act("L'"), act('L'), ...wide], cells: whites },
-    { id: 'yellow', total: 4, score: v => (on(v, DOWN, DOWN) === 4 ? on(v, UP, UP) : 0), acts: [act('x2'), ...Ut, ...Y, ...each("F F' F2"), act("Rw U Rw'"), act("Rw U' Rw'"), act("Rw U2 Rw'"), act("Lw' U Lw"), act("Lw' U' Lw"), act("Lw' U2 Lw")], cells: [...whites, ...yellows] },
-    { id: 'sides', total: 16, score: rows, acts: [...Y, ...each("Uw Uw' F F' F2"), ...["Uw F Uw'", "Uw F' Uw'", "Uw F2 Uw'", "Uw' F Uw", "Uw' F' Uw", "Uw' F2 Uw", 'Uw2 F Uw2', 'Uw2 F2 Uw2'].map(x => act(x, 'lend'))], cells: p.centres },
-    { id: 'pairs', total: 12, score: pairs, acts: [...Y, ...Ut, ...face, ...each('D D\' D2 R2 L2 B B\' B2 x z'), act("Uw' R U R' F R' F' R Uw", 'pair'), act("Uw' R F' U R' F Uw", 'pair2')], direct: joinPairs },
+    { id: 'white', total: 4, mine: whites, score: best, acts: [...Ut, ...Y, ...each('F F2 R R2'), act('F\''), act("R'"), act("L'"), act('L'), ...wide], cells: whites },
+    { id: 'yellow', total: 4, mine: yellows, score: v => (on(v, DOWN, DOWN) === 4 ? on(v, UP, UP) : 0), acts: [act('x2'), ...Ut, ...Y, ...each("F F' F2"), act("Rw U Rw'"), act("Rw U' Rw'"), act("Rw U2 Rw'"), act("Lw' U Lw"), act("Lw' U' Lw"), act("Lw' U2 Lw")], cells: [...whites, ...yellows] },
+    { id: 'sides', total: 16, mine: side, score: rows, acts: [...Y, ...each("Uw Uw' F F' F2"), ...["Uw F Uw'", "Uw F' Uw'", "Uw F2 Uw'", "Uw' F Uw", "Uw' F' Uw", "Uw' F2 Uw", 'Uw2 F Uw2', 'Uw2 F2 Uw2'].map(x => act(x, 'lend'))], cells: p.centres },
+    { id: 'pairs', total: 12, mine: wings, score: pairs, acts: [...Y, ...Ut, ...face, ...each('D D\' D2 R2 L2 B B\' B2 x z'), act("Uw' R U R' F R' F' R Uw", 'pair'), act("Uw' R F' U R' F Uw", 'pair2')], direct: joinPairs },
     ...family('cube4'),
   ];
 }
@@ -174,9 +176,9 @@ function skewb(song: string): Chapter[] {
   const p = poly('skewb'), low = cellsOf(p, (c, k) => k === 'corner' && c[1] < 0), top = cellsOf(p, (c, k) => k === 'corner' && c[1] > 0), mid = cellsOf(p, (_, k) => k === 'center');
   const white = mid.find(c => p.cells[c].c[1] < -0.5)!;
   return [
-    { id: 'seat', total: 1, score: v => (p.group[v.f][1][1] > 0.99 ? 1 : 0), acts: each("x x' x2 y y' y2 z z'"), cells: low },
-    { id: 'floor', total: 5, score: v => count([...low, white], c => homeOk(v, c)), acts: each("F F' r r' l l' f f'"), cells: [...low, white], first: (_, s) => (s[low.find(c => p.cells[c].c[0] < 0 && p.cells[c].c[2] < 0)!] ? Y.find(a => p.frame(p.run(s, a.seq)) === 0)! : null) },
-    { id: 'roof', total: 1, score: v => (top.every(c => homeOk(v, c)) ? 1 : 0), acts: [...Y, act(song, 'sledge')], cells: [...low, white, ...top] },
+    { id: 'seat', total: 1, mine: p.frameCells, score: v => (p.group[v.f][1][1] > 0.99 ? 1 : 0), acts: each("x x' x2 y y' y2 z z'"), cells: low },
+    { id: 'floor', total: 5, mine: [...low, white], who: homes([...low, white]), score: v => count([...low, white], c => homeOk(v, c)), acts: each("F F' r r' l l' f f'"), cells: [...low, white], first: (_, s) => (s[low.find(c => p.cells[c].c[0] < 0 && p.cells[c].c[2] < 0)!] ? Y.find(a => p.frame(p.run(s, a.seq)) === 0)! : null) },
+    { id: 'roof', total: 1, mine: top, who: homes(top), score: v => (top.every(c => homeOk(v, c)) ? 1 : 0), acts: [...Y, act(song, 'sledge')], cells: [...low, white, ...top] },
     { id: 'faces', total: 1, score: v => (mid.every(c => homeOk(v, c)) ? 1 : 0), acts: [...Y, act(song, 'sledge')] },
   ];
 }
@@ -241,11 +243,11 @@ function megaminx(): Chapter[] {
   const y = each("y y' y2 y2'"), u = each("U U' U2 U2'");
   const c = p.centres, ok = (xs: readonly number[]) => (v: View) => count(xs, q => homeOk(v, q));
   return [
-    { id: 'star', total: 5, ...insert(p, star, []) },
-    { id: 'babies', total: 5, ...insert(p, babies, star) },
-    { id: 'dads', total: 5, ...insert(p, dads, [...star, ...babies]) },
-    { id: 'low', total: 15, ...insert(p, ring.flatMap(i => [low3[i], low2[2 * i], low2[2 * i + 1]]), [...star, ...babies, ...dads]) },
-    { id: 'high', total: 10, ...insert(p, ring.flatMap(i => [high3[i], high2[i]]), [...star, ...babies, ...dads, ...low3, ...low2]) },
+    { id: 'star', total: 5, mine: [...star, ...c], who: homes(star), ...insert(p, star, []) },
+    { id: 'babies', total: 5, mine: babies, who: homes(babies), ...insert(p, babies, star) },
+    { id: 'dads', total: 5, mine: dads, who: homes(dads), ...insert(p, dads, [...star, ...babies]) },
+    { id: 'low', total: 15, mine: [...low3, ...low2], who: homes([...low3, ...low2]), ...insert(p, ring.flatMap(i => [low3[i], low2[2 * i], low2[2 * i + 1]]), [...star, ...babies, ...dads]) },
+    { id: 'high', total: 10, mine: [...high3, ...high2], who: homes([...high3, ...high2]), ...insert(p, ring.flatMap(i => [high3[i], high2[i]]), [...star, ...babies, ...dads, ...low3, ...low2]) },
     { id: 'cross', total: 3, score: v => (count(top2, q => facesUp(p, v.s, q, UP)) + 1) / 2, acts: [...u, act(SONG.flower, 'flower')] },
     { id: 'match', total: 1, score: v => (ok(top2)(v) === 5 ? 1 : 0), acts: [...u, ...y, act("R U R' U R U2' R'", 'fish')], cells: [...top2, ...c] },
     { id: 'swap', total: 5, score: v => count(top3, q => placed(v, q)), acts: [...y, act("U2 R U2' L' U2 R' U2' L", 'swap')], cells: [...top3, ...top2] },
@@ -271,8 +273,8 @@ function square1(): Chapter[] {
   const any = Array.from({ length: 11 }, (_, i) => each(`U${i + 1} D${i + 1}`)).flat();
   const all1 = (cs: readonly number[]) => (v: View) => (cs.every(c => homeOk(v, c)) ? 1 : 0);
   return [
-    { id: 'shape', total: 1, score: v => (corner.every(c => spots.has(p.pos[c * p.n + v.s[c]])) ? 1 : 0), acts: [...any, act('/')], alike: [corner, edge], limit: 200_000 },
-    { id: 'corners', total: 4, score: v => count(up(corner), c => high(v, c)), acts: quarter, alike: [up(corner), down(corner)] },
+    { id: 'shape', total: 1, mine: [], score: v => (corner.every(c => spots.has(p.pos[c * p.n + v.s[c]])) ? 1 : 0), acts: [...any, act('/')], alike: [corner, edge], limit: 200_000 },
+    { id: 'corners', total: 4, mine: corner, who: v => up(corner).filter(c => high(v, c)), score: v => count(up(corner), c => high(v, c)), acts: quarter, alike: [up(corner), down(corner)] },
     { id: 'edges', total: 4, score: v => count(up(edge), c => high(v, c)), acts: [...quarter, song('edges')], alike: [up(corner), down(corner), up(edge), down(edge)] },
     { id: 'swap', total: 1, score: all1(corner), acts: [...quarter.slice(0, 6), song('corners'), song('both')], cells: corner },
     { id: 'finish', total: 1, score: all1([...corner, ...edge, ...belt]), acts: [...quarter.slice(0, 6), song('three'), song('two'), song('last'), song('belt')], cells: [...edge, up(corner)[0], down(corner)[0], ...belt] },

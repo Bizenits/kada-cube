@@ -46,6 +46,8 @@ export interface PolySpec {
   tumble?: boolean;
   /** 打乱多少步 */
   depth: number;
+  /** 肚子里的圆球，转的时候不会看穿 */
+  core?: number;
   /** 画面大小 */
   radius: number;
 }

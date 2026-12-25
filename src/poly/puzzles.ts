@@ -38,7 +38,7 @@ export function box(id: string, dims: V3, over: Partial<PolySpec> & { faceColor?
   if (dims[0] === dims[2]) list.push(...whole('y', U, 4)); else list.push({ id: 'y', axis: U, angle: 180, in: () => true, whole: true });
   if (dims[1] === dims[2] && dims[0] === dims[1]) list.push(...whole('x', X, 4), ...whole('z', Z, 4));
   const outer = list.filter(t => !t.whole && /^[UDFBRL]/.test(t.id) && !t.id.includes('w')).map(t => t.id);
-  return new Poly({ id, cells, turns: list, colors: [Y, W, Gn, Bl, Or, Rd], scramble: outer, depth: 20, radius: Math.hypot(...dims) / 2, ...over });
+  return new Poly({ id, cells, turns: list, colors: [Y, W, Gn, Bl, Or, Rd], scramble: outer, depth: 20, radius: Math.hypot(...dims) / 2, core: Math.min(...dims) > 2 ? Math.min(...dims) / 2 - 0.62 : undefined, ...over });
 }
 
 // ---- 金字塔类 ----
@@ -51,7 +51,7 @@ function pyraminx(): Poly {
     c.kind = n === 2 ? 'edge' : n === 3 ? (TN.some(k => dot(c.c, T[k]) > 5 / 3) ? 'tip' : 'axial') : 'center'; return c;
   });
   return new Poly({
-    id: 'pyraminx', cells, colors: [Y, Bl, Gn, Rd], radius: 2.5, depth: 14,
+    id: 'pyraminx', cells, colors: [Y, Bl, Gn, Rd], radius: 2.72, core: 0.62, depth: 14,
     turns: [...TN.flatMap(k => [...turns(k, T[k], 3, c => dot(c, T[k]) > 1 / 3), ...turns(k.toLowerCase(), T[k], 3, c => dot(c, T[k]) > 5 / 3)]), ...whole('y', U, 3)],
     scramble: [...TN.flatMap(k => [k, `${k}'`]), ...TN.flatMap(k => [k.toLowerCase(), `${k.toLowerCase()}'`])],
   });
@@ -85,7 +85,7 @@ function bead(): Poly {
     cells.push({ ...wedge([{ pts, n, color: i }], 'bead', 0.6), c: n });
   });
   return new Poly({
-    id: 'bead', cells, colors: [Y, Bl, Gn, Rd], radius: 2.5, depth: 7,
+    id: 'bead', cells, colors: [Y, Bl, Gn, Rd], radius: 2.72, core: 0.66, depth: 7,
     turns: [...TN.flatMap(k => turns(k, T[k], 3, c => dot(c, T[k]) > 0.1)), ...whole('y', U, 3)],
     scramble: TN.flatMap(k => [k, `${k}'`]),
   });
@@ -106,7 +106,7 @@ function ivy(): Poly {
   });
   for (const k of names) cells.push({ ...wedge(corner[k], 'corner', 0.6), c: scale(C[k], 0.8) });
   return new Poly({
-    id: 'ivy', cells, colors: [Y, W, Gn, Bl, Or, Rd], radius: 1.75, depth: 10,
+    id: 'ivy', cells, colors: [Y, W, Gn, Bl, Or, Rd], radius: 1.75, core: 0.66, depth: 10,
     turns: names.flatMap(k => turns(k, C[k], 3, c => dot(c, C[k]) > 0.4)), scramble: names.flatMap(k => [k, `${k}'`]),
   });
 }
@@ -114,7 +114,7 @@ function skewb(): Poly {
   // 前四个是比赛记号里的 R U L B，后四个是它们对面的角
   const C: Record<string, V3> = { R: [1, -1, -1], U: [-1, 1, -1], L: [-1, -1, 1], B: [-1, -1, -1], F: [1, 1, 1], r: [1, 1, -1], l: [-1, 1, 1], f: [1, -1, 1] };
   const body = solid(FACES.map(([, n], i) => ({ n, d: 1, color: i })), 9);
-  const cells = visible(carve(body, ['F', 'r', 'l', 'f'].map(k => ({ n: C[k], d: 0 })))).map(f => { const c = toCell(f); c.kind = f.filter(x => x.color !== null).length === 3 ? 'corner' : 'center'; return c; });
+  const cells = visible(carve(body, ['F', 'r', 'l', 'f'].map(k => ({ n: norm(C[k]), d: 0 })))).map(f => { const c = toCell(f); c.kind = f.filter(x => x.color !== null).length === 3 ? 'corner' : 'center'; return c; });
   return new Poly({
     id: 'skewb', cells, colors: [Y, W, Gn, Bl, Or, Rd], radius: 1.75, depth: 11, tumble: true, frame: c => c.kind === 'corner' && c.c.every(v => v < 0),
     turns: [...Object.entries(C).flatMap(([k, v]) => turns(k, v, 3, c => dot(c, v) > 1e-6)), ...whole('y', U, 4), ...whole('x', X, 4), ...whole('z', Z, 4)],
@@ -130,7 +130,7 @@ function megaminx(id = 'megaminx', depth = 0.72): Poly {
   const names = Object.keys(MEGA), body = solid(names.map((k, i) => ({ n: MEGA[k], d: 1, color: i })), 9);
   const cells = visible(carve(body, names.map(k => ({ n: MEGA[k], d: depth })))).map(f => { const c = toCell(f); c.kind = ['', 'center', 'edge', 'corner'][f.filter(x => x.color !== null).length]; return c; });
   return new Poly({
-    id, cells, colors: [Y, W, Gn, Rd, '#8d4fd1', Bl, Or, '#9ddc3a', '#ff9ac6', '#7fd6f0', '#c9b79a', '#8b98a8'], radius: 1.28, depth: 45,
+    id, cells, colors: [Y, W, Gn, Rd, '#8d4fd1', Bl, Or, '#9ddc3a', '#ff9ac6', '#7fd6f0', '#c9b79a', '#8b98a8'], radius: 1.28, core: 0.72, depth: 45,
     turns: [...names.flatMap(k => turns(k, MEGA[k], 5, c => dot(c, MEGA[k]) > depth)), ...whole('y', U, 5)],
     scramble: names.flatMap(k => ['', '2', "2'", "'"].map(m => k + m)),
   });

@@ -23,6 +23,10 @@ export interface Chapter {
   score(v: View): number;
   total: number;
   acts: readonly Act[];
+  /** 这一章的主角。上课时只有学过的主角有颜色，别的先变灰；不写就全部有颜色 */
+  mine?: readonly number[];
+  /** 哪些主角已经放好了 */
+  who?(v: View): number[];
   /** 找走法时要分得清的块。不写就是全部 */
   cells?: readonly number[];
   /** 一组里的块看成一样的，只记位置 */
