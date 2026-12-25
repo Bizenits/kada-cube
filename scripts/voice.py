@@ -30,14 +30,14 @@ def norm(t):
     return t if re.search(r'[。？！]$', t) else t.rstrip('，、：') + '。'
 
 
-name = lambda t: hashlib.sha1(f'{VOICE}|2|{t}'.encode()).hexdigest()[:16]
+name = lambda t: hashlib.sha1(f'{VOICE}|3|{t}'.encode()).hexdigest()[:16]
 lines = lambda: json.loads((ROOT / '.cache' / 'lines.json').read_text())
 # 小孩子的课说慢一点
 pace = lambda pack: 0.93 if pack in 'c1234' else 1.02
 
 
 # 模型会把一句话的头一格和最后一个字拖到 0.8 秒，听起来像多念了一个字。给每个音的长度加个上限（一格 25 毫秒）
-HEAD, TAIL = 14, 7
+HEAD, TAIL = 24, 12
 
 
 def capped(path):
