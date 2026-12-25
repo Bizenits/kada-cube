@@ -8,6 +8,7 @@ import { kin } from '../tutorial/words.ts';
 import { ICONS } from './pics.ts';
 import * as pages from './pages.ts';
 import { Player, slidesOf, tasksOnly, type Course } from './player.ts';
+import { shell } from './shell.ts';
 import { Store } from './store.ts';
 import { Sound, Voice } from './voice.ts';
 
@@ -35,11 +36,15 @@ export class App {
     this.el.addEventListener('click', e => { const b = (e.target as HTMLElement).closest<HTMLElement>('button'); if (b && this.el.contains(b) && !b.hasAttribute('disabled')) this.click(b); });
     this.el.addEventListener('change', e => { const i = e.target as HTMLInputElement, k = i.dataset.set as 'sound' | undefined; if (k) { this.store.data[k] = i.checked; this.store.save(); this.settings(); } });
     addEventListener('keydown', e => { if (this.player?.key(e)) e.preventDefault(); });
+    this.el.addEventListener('pointerdown', () => this.sound.unlock(), true);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.rest(); });
+    if (window.kada) { window.kada.rest = () => this.rest(); window.kada.wake = () => { this.last = 0; }; window.kada.back = () => { if (this.place === 'home') return false; this.show(this.place === 'play' ? this.from : 'home'); return true; }; }
     addEventListener('popstate', () => { if (this.place === 'play') this.show(this.from); });
     this.show('home');
     const loop = (now: number) => { this.frame(Math.min(100, now - (this.last || now))); this.last = now; requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
   }
+  private rest() { this.player?.rest(); this.voice.hush(); this.sound.rest(); this.last = 0; }
   frame(ms: number) { if (this.player && this.stage) { this.player.frame(); this.stage.frame(ms); } }
   private settings() {
     const d = this.store.data, calm = d.calm || !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -47,7 +52,7 @@ export class App {
   }
 
   show(to: Exclude<Place, 'play'> | Place) {
-    this.player?.stop(); this.player = null;
+    this.player?.stop(); this.player = null; shell?.awake(false);
     if (this.place === 'home') this.spot = this.el.scrollTop;
     const back = this.place === 'play' && to === 'home'; this.place = to; this.el.dataset.at = to;
     const main = this.$('main'); main.hidden = false; this.$('.bar').hidden = false; this.$('.play').hidden = true; this.$('.play').innerHTML = '';
@@ -63,22 +68,24 @@ export class App {
     some();
   }
 
-  private open(course: Course, done: () => string, next: () => Lesson | null = () => null) {
-    if (this.place !== 'play') { this.spot = this.el.scrollTop; this.from = this.place; try { history.pushState({ play: true }, ''); } catch { /* 有的地方不让改历史，不影响 */ } }
+  private open(course: Course, done: () => string, next: () => Lesson | null = () => null, turned?: (at: number, of: number) => void) {
+    if (this.place !== 'play') { this.spot = this.el.scrollTop; this.from = this.place; shell?.awake(true); if (!shell) try { history.pushState({ play: true }, ''); } catch { /* 有的地方不让改历史，不影响 */ } }
     this.player?.stop(); this.run++; this.sound.unlock(); this.place = 'play'; this.el.dataset.at = 'play'; this.el.scrollTop = 0;
     this.$('main').hidden = true; this.$('.bar').hidden = true; const box = this.$('.play'); box.hidden = false; box.dataset.stage = LEVELS[course.level - 1]?.stage ?? '';
     this.voice.rate = course.level <= 2 ? 0.82 : course.level <= 4 ? 0.9 : 1;
     const d = this.store.data, after = next();
     this.player = new Player(box, this.stage, this.voice, this.sound, course, {
-      sound: d.sound, slow: d.slow, marks: d.marks, t: this.t, close: () => this.show(this.from), finish: done, timed: avg => this.store.timed(avg),
+      sound: d.sound, slow: d.slow, marks: d.marks, t: this.t, close: () => this.show(this.from), finish: done, timed: avg => this.store.timed(avg), turned,
       next: () => (after ? { title: after.title, go: () => this.learn(after) } : null),
     });
   }
-  learn(l: Lesson) {
+  learn(l: Lesson, resume = false) {
+    const page = resume && this.store.data.last === l.id && !this.store.learned(l.id) ? this.store.data.page : null;
     const i = LESSONS.indexOf(l), level = LEVELS[l.level - 1], before = LESSONS[i - 1]; this.store.data.last = l.id; this.store.save();
     // 上一课学过，才拿一题来热身；没学过就直接讲
     const warm = before && before.level === l.level && this.store.learned(before.id) ? before : undefined;
-    this.open({ mode: 'lesson', title: l.title, kicker: `第 ${l.level} 级 ${level.name}，第 ${l.n} 课`, level: l.level, puzzle: l.puzzle, lesson: l, slides: slidesOf(l, warm) }, () => { const had = this.store.learned(l.id); this.store.finish(l.id); return had ? '又学了一遍，记得更牢。' : '明天来复习一题，看看还记不记得。'; }, () => LESSONS[i + 1] ?? null);
+    this.open({ mode: 'lesson', title: l.title, kicker: `第 ${l.level} 级 ${level.name}，第 ${l.n} 课`, level: l.level, puzzle: l.puzzle, lesson: l, slides: slidesOf(l, warm) }, () => { const had = this.store.learned(l.id); this.store.finish(l.id); return had ? '又学了一遍，记得更牢。' : '明天来复习一题，看看还记不记得。'; }, () => LESSONS[i + 1] ?? null, (at, of) => { this.store.data.page = { at, of }; this.store.save(); });
+    if (page && page.of === this.player!.course.slides.length && page.at) this.player!.go(page.at);
   }
   review(l: Lesson) { this.open({ mode: 'review', title: l.title, kicker: `复习 第 ${l.level} 级第 ${l.n} 课`, level: l.level, puzzle: l.puzzle, lesson: l, slides: tasksOnly(l.puzzle, l.tasks, true) }, () => { this.store.finish(l.id); return this.store.data.done[l.id].next ? '还记得。过几天再来一次。' : '三次都记得，这一课记牢了。'; }); }
   exam(n: number) {
@@ -93,7 +100,7 @@ export class App {
     if (this.player?.click(b)) return;
     if (d.go) { this.show(d.go as Place); return; }
     if (d.level) { this.$(`#level-${d.level}`).scrollIntoView({ behavior: this.el.classList.contains('calm') ? 'auto' : 'smooth', block: 'start' }); return; }
-    if (d.lesson) { this.learn(lessonById(d.lesson)!); return; } if (d.review) { this.review(lessonById(d.review)!); return; }
+    if (d.lesson) { this.learn(lessonById(d.lesson)!, b.classList.contains('go')); return; } if (d.review) { this.review(lessonById(d.review)!); return; }
     if (d.exam) { this.exam(Number(d.exam)); return; } if (d.free) { this.free(d.free); return; }
     if (d.do === 'wipe') { const p = b.parentElement!; p.innerHTML = '学过的课、考核和计时都会清掉，不能恢复。<button data-do="wipe-yes">确定清空</button> <button data-go="parent">不清空</button>'; return; }
     if (d.do === 'wipe-yes') { this.store.clear(); this.show('parent'); }

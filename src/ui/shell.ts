@@ -1,0 +1,41 @@
+/** 装成应用时，外面那层壳能做的事：说话、震动、存进度、返回键。在网页里打开就没有这一层 */
+type Box = Record<string, (...a: never[]) => unknown>;
+declare global { interface Window { KadaAndroid?: Box; __kadaSaved?: string; kada?: Inside } }
+/** 壳反过来叫网页做的事 */
+export interface Inside { spoken(id: number): void; voice(ok: boolean): void; back(): boolean; rest(): void; wake(): void; edges(top: number, right: number, bottom: number, left: number): void }
+export interface Shell {
+  readonly name: 'android' | 'ios';
+  readonly saved: string | null;
+  /** 设备上有没有中文声音 */
+  voice: boolean;
+  save(text: string): void;
+  /** 说完才返回 */
+  speak(text: string, rate: number): Promise<void>;
+  hush(): void;
+  buzz(): void;
+  /** 上课时屏幕别自己黑掉 */
+  awake(on: boolean): void;
+  ready(): void;
+}
+
+export function findShell(w: Window = window): Shell | null {
+  const droid = w.KadaAndroid as Record<string, (...a: unknown[]) => unknown> | undefined;
+  const apple = (w as unknown as { webkit?: { messageHandlers?: { kada?: { postMessage(m: unknown): void } } } }).webkit?.messageHandlers?.kada;
+  if (!droid && !apple) return null;
+  const tell = (what: string, ...rest: unknown[]) => { try { if (droid) droid[what](...rest); else apple!.postMessage([what, ...rest]); } catch { /* 壳没回应，网页照样能用 */ } };
+  const waiting = new Map<number, () => void>(); let count = 0;
+  const shell: Shell = {
+    name: droid ? 'android' : 'ios', saved: (droid ? String(droid.load() ?? '') : w.__kadaSaved ?? '') || null, voice: droid ? !!droid.hasVoice() : true,
+    save: t => tell('save', t),
+    speak: (t, rate) => new Promise(done => { const id = ++count; for (const f of waiting.values()) f(); waiting.clear(); waiting.set(id, done); tell('speak', id, t, rate); }),
+    hush: () => { for (const f of waiting.values()) f(); waiting.clear(); tell('hush'); },
+    buzz: () => tell('buzz'), awake: on => tell('awake', on), ready: () => tell('ready'),
+  };
+  const page = w.document.documentElement; page.classList.add('app', shell.name);
+  w.kada = {
+    spoken: id => { waiting.get(id)?.(); waiting.delete(id); }, voice: ok => { shell.voice = ok; }, back: () => false, rest: () => {}, wake: () => {},
+    edges: (...e) => { ['--t', '--r', '--b', '--l'].forEach((k, i) => page.style.setProperty(k, `${e[i]}px`)); },
+  };
+  return shell;
+}
+export const shell = typeof window === 'undefined' ? null : findShell();

@@ -32,6 +32,8 @@ export class Timer {
   }
   drop() { if (!this.running) { this.times.pop(); this.draw(); } }
   stop() { clearInterval(this.tick); this.began = 0; }
+  /** 应用退到后台，这一次不算 */
+  halt() { if (this.running) { this.stop(); this.draw(); } }
   private draw() {
     const avg = average(this.times), full = this.times.length >= 5;
     this.el.innerHTML = this.running ? `<button class="clock run" data-do="time" aria-label="停">0.00</button><p>做完了，点数字或者按空格停下</p>`

@@ -29,6 +29,6 @@ export default defineConfig({
   define: { __VERSION__: JSON.stringify(version) },
   base: './',
   plugins: [oneFile()],
-  build: { target: 'es2020', assetsInlineLimit: 1e8, cssCodeSplit: false, modulePreload: false },
+  build: { target: 'es2020', cssTarget: 'chrome84', assetsInlineLimit: 1e8, cssCodeSplit: false, modulePreload: false },
   test: { include: process.env.SHOTS ? ['scripts/*.test.ts'] : ['tests/**/*.test.ts'] },
 } as Parameters<typeof defineConfig>[0]);

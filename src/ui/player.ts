@@ -18,7 +18,7 @@ import type { Sound, Voice } from './voice.ts';
 export type Slide = { step: number } & ({ kind: 'talk'; i: number } | { kind: 'demo'; i: number } | { kind: 'follow'; i: number } | { kind: 'book' } | { kind: 'task'; task: Task; on: string; count: number; warm?: boolean } | { kind: 'ask' } | { kind: 'free' });
 export const STEPS = ['想一想', '学什么', '看老师做', '跟着做', '自己做', '说一说'] as const;
 export interface Course { mode: 'lesson' | 'review' | 'exam' | 'free'; title: string; kicker: string; level: number; puzzle: string; lesson?: Lesson; slides: Slide[] }
-export interface Options { sound: boolean; slow: boolean; marks: boolean; t(text: string): string; close(): void; finish(): string; next(): { title: string; go(): void } | null; timed(avg: number): void }
+export interface Options { sound: boolean; slow: boolean; marks: boolean; t(text: string): string; close(): void; finish(): string; next(): { title: string; go(): void } | null; timed(avg: number): void; turned?(at: number, of: number): void }
 
 /** 一课排成一页一页。before 是上一课，拿一题来热身 */
 export function slidesOf(l: Lesson, before?: Lesson): Slide[] {
@@ -75,19 +75,24 @@ ${steps ? `<ol class="steps">${steps}</ol>` : ''}
   private t(x: string) { return this.opt.t(x); }
   private get page() { return this.$('.page'); }
   private say(text: string, quiet = false) { return text ? this.voice.say(this.t(text), quiet) : Promise.resolve(); }
+  /** 应用退到后台：示范停下，说话停下，计时不算 */
+  rest() { if (this.demo?.playing) void this.play(); this.voice.hush(); this.timer?.halt(); }
   stop() { this.run++; this.voice.hush(); this.timer?.stop(); this.timer = null; if (this.stage) { this.stage.poly.hint(0, null); this.stage.poly.mode = 'look'; this.stage.still(); } }
 
   // ---- 翻页 ----
+  /** 这一页不用看魔方，文字放中间 */
+  private alone(on: boolean) { this.$('.view').hidden = on; this.$('.board').classList.toggle('solo', on); }
   go(i: number) {
     this.run++; this.voice.hush(); this.timer?.stop(); this.timer = null; this.demo = null; this.drill = null; this.pick = null; this.call = null; this.busy = false; this.helped = 0;
     this.at = Math.max(0, Math.min(this.course.slides.length - 1, i));
     const s = this.now = this.course.slides[this.at]; this.won = 0; this.lastFace = null;
     for (const li of this.el.querySelectorAll<HTMLElement>('.steps li')) { const k = Number(li.dataset.step); li.className = k === s.step ? 'now' : this.course.slides.some(x => x.step === k) && this.course.slides.findIndex(x => x.step === k) < this.at ? 'past' : ''; if (k === s.step) li.querySelector('button')!.setAttribute('aria-current', 'step'); else li.querySelector('button')!.removeAttribute('aria-current'); }
+    this.opt.turned?.(this.at, this.course.slides.length);
     this.$('.count').textContent = this.course.slides.length > 1 ? `${this.at + 1} / ${this.course.slides.length}` : '';
     this.$<HTMLButtonElement>('[data-do=prev]').disabled = this.at === 0;
     const last = this.at === this.course.slides.length - 1; this.$('[data-do=next]').hidden = last; this.$('[data-do=next]').classList.remove('ready');
     this.el.dataset.kind = s.kind === 'task' ? s.task.kind : s.kind; this.$('footer').hidden = this.course.mode === 'free';
-    this.goal(null); this.$('.view').hidden = false; this.hint(null);
+    this.goal(null); this.alone(false); this.hint(null);
     this.$('.desk').scrollTop = 0;
     if (s.kind === 'talk') this.talk(s.i); else if (s.kind === 'demo') this.show(this.course.lesson!.demos[s.i]); else if (s.kind === 'follow') this.follow(this.course.lesson!.demos[s.i]);
     else if (s.kind === 'book') this.book(); else if (s.kind === 'task') this.task(); else if (s.kind === 'ask') this.ask(); else this.free();
@@ -233,7 +238,7 @@ ${setup && setup.length <= 24 ? `<details class="mine"><summary>拿真魔方一�
       this.write({ kicker, title: t.ask, html: `<div class="options">${t.options.map((o, i) => `<button data-pick="${i}">${this.t(o)}</button>`).join('')}</div><p class="note" role="status"></p>` }); void this.say(t.ask); return;
     }
     if (t.kind === 'timer') {
-      this.set(id, p.start, null, 'look'); this.$('.view').hidden = true;
+      this.set(id, p.start, null, 'look'); this.alone(true);
       this.write({ kicker: this.course.mode === 'exam' ? '考核' : '计时', title: t.ask, html: '<div class="timer"></div>' });
       this.timer = new Timer(this.$('.timer'), t.goal, avg => { this.opt.timed(avg); if (avg <= t.goal || this.course.mode === 'review') this.win(); else if (this.course.mode !== 'exam') this.ready(); }); void this.say(t.ask); return;
     }
@@ -343,14 +348,14 @@ ${setup && setup.length <= 24 ? `<details class="mine"><summary>拿真魔方一�
   // ---- 公式表 ----
   private book() {
     const l = this.course.lesson!, p = poly(l.puzzle); this.demo = null; this.drill = null;
-    this.set(l.puzzle, p.start, null, 'look'); this.goal(null); this.$('.view').hidden = true;
+    this.set(l.puzzle, p.start, null, 'look'); this.goal(null); this.alone(true);
     this.write({ kicker: `一共 ${l.demos.length} 条`, title: '公式表', text: '点一张图，看示范，再跟着做。不用一天学完。', html: `<ul class="cards">${l.demos.map((d, i) => `<li><button data-card="${i}"><canvas width="260" height="260" data-demo="${i}"></canvas><b>${d.title}</b></button></li>`).join('')}</ul>` });
     this.ready(); const run = this.run, list = [...this.el.querySelectorAll<HTMLCanvasElement>('[data-demo]')];
     // 图多，一帧画几张，不让页面卡住
     const some = () => { if (run !== this.run || !this.stage) return; for (const c of list.splice(0, 4)) { const d = demoCase(l.puzzle, l.demos[Number(c.dataset.demo)]); c.getContext('2d')?.drawImage(this.stage.photo(l.puzzle, d.start, d.focus, { yaw: 0, pitch: 62 }), 0, 0); } if (list.length) requestAnimationFrame(some); };
     some();
   }
-  private open(i: number) { this.card = i; this.run++; this.$('.view').hidden = false; this.show(this.course.lesson!.demos[i]); this.page.insertAdjacentHTML('beforeend', `<div class="acts"><button data-do="mine">${ICONS.next}<span>我来转</span></button><button data-do="book">${ICONS.keys}<span>回到公式表</span></button></div>`); }
+  private open(i: number) { this.card = i; this.run++; this.alone(false); this.show(this.course.lesson!.demos[i]); this.page.insertAdjacentHTML('beforeend', `<div class="acts"><button data-do="mine">${ICONS.next}<span>我来转</span></button><button data-do="book">${ICONS.keys}<span>回到公式表</span></button></div>`); }
 
   // ---- 说一说 ----
   private ask() {
