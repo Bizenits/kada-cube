@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { defineConfig, type Plugin } from 'vite';
 
 /** 把脚本和样式都放进 index.html，成品只有一个文件，双击也能打开 */
@@ -17,7 +18,9 @@ const oneFile = (): Plugin => ({
         delete bundle[name];
       }
     }
-    html.source = page;
+    // three.js 的许可证要求随成品一起附上
+    const licence = readFileSync(new URL('./node_modules/three/LICENSE', import.meta.url), 'utf8');
+    html.source = page.replace('</body>', () => `<!-- 使用了 three.js：\n${licence}-->\n</body>`);
   },
 });
 

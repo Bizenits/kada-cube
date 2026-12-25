@@ -29,7 +29,7 @@ export class Voice {
       setTimeout(end, this.on && this.voice ? guess * 2.2 : guess);
       if (!this.on || !this.voice || !this.synth) return;
       try {
-        this.synth.cancel();
+        if (this.synth.speaking || this.synth.pending) this.synth.cancel();
         const u = new SpeechSynthesisUtterance(line.text);
         u.voice = this.voice; u.lang = this.voice.lang; u.rate = 0.85; u.pitch = 1.15;
         u.onend = u.onerror = end;

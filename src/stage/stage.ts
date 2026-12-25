@@ -91,12 +91,12 @@ export class Stage {
 
   private listen() {
     const c = this.canvas;
-    let from: { id: number; x: number; y: number; hit: ReturnType<Stage['hit']>; moved: boolean } | null = null;
+    let from: { id: number; x: number; y: number; hit: ReturnType<Stage['hit']>; moved: boolean; peek: boolean } | null = null;
     const local = (e: PointerEvent) => { const b = c.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top }; };
     c.addEventListener('pointerdown', e => {
       if (from || !this.lesson) return;
       const p = local(e);
-      from = { id: e.pointerId, ...p, hit: this.hit(p.x, p.y), moved: false };
+      from = { id: e.pointerId, ...p, hit: this.hit(p.x, p.y), moved: false, peek: false };
       try { c.setPointerCapture(e.pointerId); } catch { /* 有的设备不支持，不影响 */ }
     });
     c.addEventListener('pointermove', e => {
@@ -107,6 +107,7 @@ export class Stage {
       const whole = this.lesson.id === 'block';
       if (!from.hit && !whole) {
         // 在空白处拖：换个方向看看，松手自动回正
+        from.peek = true;
         this.cube.peek = { yaw: dx * 0.5, pitch: Math.max(-30, Math.min(40, dy * 0.3)) };
         return;
       }
@@ -119,8 +120,7 @@ export class Stage {
     const up = (e: PointerEvent, cancelled: boolean) => {
       if (!from || e.pointerId !== from.id || !this.lesson) return;
       const f = from, lesson = this.lesson; from = null;
-      const { yaw, pitch } = this.cube.peek;
-      if (yaw || pitch) { void this.animate(420, t => { const k = 1 - ease(t); this.cube.peek = { yaw: yaw * k, pitch: pitch * k }; }); return; }
+      if (f.peek) { const { yaw, pitch } = this.cube.peek; void this.animate(420, t => { const k = 1 - ease(t); this.cube.peek = { yaw: yaw * k, pitch: pitch * k }; }); return; }
       if (this.anims.size) return;
       if (cancelled) { this.settle(); return; }
       if (!f.moved) { if (f.hit) this.taps.turn(this.preferGlow(f.hit.pos) ?? lesson.onTap(f.hit.pos, f.hit.normal)); return; }
