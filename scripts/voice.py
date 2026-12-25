@@ -11,7 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 WAVS = Path(os.environ.get('WAVS', ROOT / '.cache' / 'voice'))
-VOICE = os.environ.get('VOICE', 'zf_049')
+VOICE = os.environ.get('VOICE', 'zf_051')
 EN = {'A': 'ˈA', 'B': 'bˈi', 'C': 'sˈi', 'D': 'dˈi', 'E': 'ˈi', 'F': 'ˈɛf', 'G': 'ʤˈi', 'H': 'ˈAʧ', 'I': 'ˈI', 'J': 'ʤˈA', 'K': 'kˈA', 'L': 'ˈɛl', 'M': 'ˈɛm', 'N': 'ˈɛn', 'O': 'ˈO', 'P': 'pˈi', 'Q': 'kjˈu', 'R': 'ˈɑɹ', 'S': 'ˈɛs', 'T': 'tˈi', 'U': 'jˈu', 'V': 'vˈi', 'W': 'dˈʌbᵊlju', 'X': 'ˈɛks', 'Y': 'wˈI', 'Z': 'zˈi'}
 # 多音字：换成读音一样、不会读错的字
 SAME = [(r'空位', '控位'), (r'数一数', '属一属'), (r'(往[前后左右])倒', r'\1捣'), (r'长一点', '常一点'), (r'更长', '更常'), (r'只教', '只交'), (r'教别人', '交别人')]
