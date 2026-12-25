@@ -67,5 +67,5 @@ ${set('calm', d.calm, '减少动画', '画面少晃动')}
 ${set('marks', d.marks, '颜色加图形', '每种颜色配一个小图形，分不清颜色也能学')}
 ${set('animals', d.animals, '用小动物代替家人', '“妈妈、宝宝、爸爸”换成“小兔、小鸡、小熊”')}
 <p class="wipe"><button data-do="wipe">清空学习记录</button></p>
-<p class="note">没有账号、广告和统计。记录只存在这台设备上，不会上传。版本 ${__VERSION__}</p></section></div>`;
+<p class="note">讲解是电脑合成的声音。没有账号、广告和统计。记录只存在这台设备上，不会上传。版本 ${__VERSION__}</p></section></div>`;
 }

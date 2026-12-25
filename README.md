@@ -60,6 +60,7 @@ npm run build
 | 魔方有哪些块、能怎么转 | `src/poly/puzzles.ts` |
 | 图鉴 | `src/gallery/families.ts` |
 | 页面和样式 | `src/ui/` |
+| 老师的声音 | 改了课文以后，把分支推到 `record-voice`，GitHub 会重新录，结果在 `voice-pack` 分支，拷回 `public/voice/` 和 `src/ui/clips.json` |
 
 ## 测试
 
@@ -76,7 +77,10 @@ npm run build
 
 ## 用到的开源库
 
-[three.js](https://github.com/mrdoob/three.js)（MIT）。所有角色、图案和音效都是这个项目自己画的、合成的。
+- [three.js](https://github.com/mrdoob/three.js)（MIT）：画魔方。
+- [Kokoro v1.1 中文版](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh)（Apache-2.0）：讲解的声音是用它合成的，录好放在 `public/voice/`。
+
+所有角色、图案和音效都是这个项目自己画的、合成的。
 
 ## 许可证
 

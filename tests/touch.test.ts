@@ -62,4 +62,18 @@ describe('手指拖动', () => {
     expect(drag(s.x, s.y, 0, 0)).toEqual(['U2']); expect(drag(s.x, s.y, -80, 0)).toEqual(['U2']); expect(base('U2')).toBe('U');
     act.hint(2, 'U2'); act.frame(700, { top: 0, bottom: 0, left: 0, right: 0 }); expect(act.hand()).toBeTruthy(); act.hint(0, null); act.frame(700, { top: 0, bottom: 0, left: 0, right: 0 }); expect(act.hand()).toBeNull();
   });
+  it('照着箭头的方向滑，从魔方外面开始也算；轻轻一滑就够；点箭头也行', () => {
+    const { act, drag, stage } = setup('cube3'), none = { top: 0, bottom: 0, left: 0, right: 0 }, aim = (id: string) => { act.hint(2, id); act.frame(700, none); };
+    aim('U'); expect(drag(40, 80, -90, 0)).toEqual(['U']); aim('U'); expect(drag(40, 80, -30, 2)).toEqual(['U']);
+    aim("U'"); expect(drag(40, 80, 90, 0)).toEqual(["U'"]); aim('R'); expect(drag(760, 560, 0, -90)).toEqual(['R']);
+    aim('F'); const p = stage.screen(act.scene.world((act as any).path.at(0.5))); expect(drag(p.x, p.y, 0, 0)).toEqual(['F']);
+  });
+  it('指着一层让孩子转时，拖空白只是换个角度看，不会把整个魔方转走', () => {
+    const { act, drag } = setup('cube3'); act.hint(2, 'R'); act.frame(700, { top: 0, bottom: 0, left: 0, right: 0 });
+    expect(drag(30, 300, 200, 0)).toEqual([]); expect(act.scene.peek).toEqual({ yaw: 0, pitch: 0 });
+  });
+  it('小小孩：滑在别的层上，只要方向对，也算；大孩子就要滑对地方', () => {
+    const { act, drag, stage } = setup('cube3'), none = { top: 0, bottom: 0, left: 0, right: 0 };
+    act.hint(2, 'U'); act.frame(700, none); const low = stage.screen(act.scene.world([0, -1, 1.5])); expect(drag(low.x, low.y, -90, 10)[0]).toMatch(/^D/); act.easy = true; act.hint(2, 'U'); act.frame(700, none); expect(drag(low.x, low.y, -90, 10)).toEqual(['U']);
+  });
 });
