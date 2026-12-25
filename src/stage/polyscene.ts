@@ -16,6 +16,9 @@ const vec = (a: V3) => new Vector3(a[0], a[1], a[2]);
 const INK = new Color('#3a2145'), GREY = new Color('#d3cbd9'), CREAM = new Color('#fff3dc');
 interface Pic { group: Group; mat: MeshLambertMaterial; geo: BufferGeometry; colours: Float32Array; greys: Float32Array; tint: Int8Array; arts: Mesh[]; face: Group | null }
 
+/** 平面的小图放在普通内存里，不放显卡：显卡出错时，图还在 */
+export const PLAIN: CanvasRenderingContext2DSettings = { willReadFrequently: true };
+
 /** 任何形状的转动魔方。只管摆放，不管浏览器。 */
 export class PolyScene {
   readonly scene = new Scene();
@@ -43,7 +46,7 @@ export class PolyScene {
   private textures = new Map<string, CanvasTexture>();
   private texture(id: string) {
     let t = this.textures.get(id);
-    if (!t) { const c = this.makeCanvas(256, 256); drawArt(c.getContext('2d') as CanvasRenderingContext2D, id); t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; t.anisotropy = 4; this.textures.set(id, t); }
+    if (!t) { const c = this.makeCanvas(256, 256); drawArt(c.getContext('2d', PLAIN) as CanvasRenderingContext2D, id); t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; t.anisotropy = 4; this.textures.set(id, t); }
     return t;
   }
 
@@ -55,7 +58,7 @@ export class PolyScene {
     this.root.add(this.spin);
     this.spin.add(this.edge, this.arrow, this.targets);
     this.edge.visible = this.arrow.visible = false;
-    const c = makeCanvas(128, 128), g = c.getContext('2d')!;
+    const c = makeCanvas(128, 128), g = c.getContext('2d', PLAIN)!;
     const glow = g.createRadialGradient(64, 64, 6, 64, 64, 64);
     glow.addColorStop(0, 'rgba(58,33,69,.42)'); glow.addColorStop(1, 'rgba(58,33,69,0)');
     g.fillStyle = glow; g.fillRect(0, 0, 128, 128);

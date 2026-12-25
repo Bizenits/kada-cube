@@ -1,7 +1,7 @@
 import { WebGLRenderer } from 'three';
 import type { State } from '../poly/engine.ts';
 import { poly } from '../poly/puzzles.ts';
-import { PolyScene, type Focus } from './polyscene.ts';
+import { PLAIN, PolyScene, type Focus } from './polyscene.ts';
 
 const SIZE = 260;
 type Paper = (w: number, h: number) => HTMLCanvasElement;
@@ -33,14 +33,14 @@ export class Album {
   }
   /** 直接读像素：在 iPad 上抄整张画布，偶尔会抄到上一帧 */
   private copy(gl: WebGLRenderingContext | WebGL2RenderingContext, out: HTMLCanvasElement): boolean {
-    const px = this.px, raw = new Uint8Array(px * px * 4), page = this.paper(px, px), g = page.getContext('2d'); if (!g || gl.isContextLost()) return false;
+    const px = this.px, raw = new Uint8Array(px * px * 4), page = this.paper(px, px), g = page.getContext('2d', PLAIN); if (!g || gl.isContextLost()) return false;
     gl.readPixels(0, 0, px, px, gl.RGBA, gl.UNSIGNED_BYTE, raw);
     const img = g.createImageData(px, px), d = img.data; let ink = false;
     for (let y = 0; y < px; y++) for (let x = 0, from = (px - 1 - y) * px * 4, to = y * px * 4; x < px; x++, from += 4, to += 4) {
       const a = raw[from + 3]; if (!a) continue; ink = true; const k = 255 / a;
       d[to] = raw[from] * k; d[to + 1] = raw[from + 1] * k; d[to + 2] = raw[from + 2] * k; d[to + 3] = a;
     }
-    if (ink) { g.putImageData(img, 0, 0); out.getContext('2d')?.drawImage(page, 0, 0, out.width, out.height); }
+    if (ink) { g.putImageData(img, 0, 0); out.getContext('2d', PLAIN)?.drawImage(page, 0, 0, out.width, out.height); }
     return ink;
   }
 }

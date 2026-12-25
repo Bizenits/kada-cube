@@ -77,7 +77,7 @@
   /** 假装显卡把画布收走，而且不还 */
   walk.steal = () => app().stage.gl.getContext().getExtension('WEBGL_lose_context').loseContext();
   function blank(c) {
-    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0, x = 0, y = 0;
+    let d; try { d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; } catch { return '读不出来'; } let n = 0, x = 0, y = 0;
     for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) { n++; const k = i / 4; x += k % c.width; y += Math.floor(k / c.width); }
     if (n < c.width * c.height * 0.03) return '是空的'; x /= n * c.width; y /= n * c.height; return x < 0.35 || x > 0.65 || y < 0.3 || y > 0.7 ? `歪了 ${x.toFixed(2)} ${y.toFixed(2)}` : '';
   }
