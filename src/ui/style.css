@@ -134,6 +134,8 @@ footer .main{flex:1;display:flex;align-items:center;justify-content:center;gap:c
 footer .main.ready{background:var(--ink);color:#fff;animation:ready 1.6s ease-in-out 2}@keyframes ready{50%{transform:scale(1.035)}}
 .board.solo{grid-template-columns:minmax(0,1fr);padding-left:calc(var(--l) + 16*var(--u))}.board.solo .page{max-width:760px;margin:0 auto;text-align:center}.board.solo .acts,.board.solo .tiny{justify-content:center}.board.solo .kicker,.board.solo h2:first-child{padding:0}
 section[data-kind=book] .board.solo .page{max-width:1100px}
+/* 学完了：放在中间 */
+.desk:has(.stars){display:flex}.desk:has(.stars) .page{margin:auto}
 .timer{margin-top:14px}.mix{font-size:calc(26*var(--u));font-weight:700;word-spacing:.2em}.mix small{display:block;font-size:calc(17*var(--u));font-weight:400;color:var(--soft);word-spacing:0}
 .clock{display:block;width:100%;text-align:center;font-size:calc(130*var(--u));line-height:1.3;font-weight:800;font-variant-numeric:tabular-nums;border-radius:calc(32*var(--u));margin:12px 0;background:var(--wash)}.clock.run{color:var(--good)}
 .laps{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:18px 0}.laps li{background:var(--wash);border-radius:14px;min-height:50px;display:grid;place-items:center;font-variant-numeric:tabular-nums}.avg{font-size:calc(22*var(--u))}
@@ -143,7 +145,7 @@ section[data-kind=book] .board.solo .page{max-width:1100px}
 .tall .learn{grid-template-columns:minmax(0,1fr)}.tall .rail{position:static;grid-template-columns:repeat(9,1fr);gap:calc(6*var(--u))}.tall .rail button{grid-template-columns:1fr;justify-items:center;align-content:center;gap:0;min-height:calc(82*var(--u));padding:4px 2px calc(10*var(--u));text-align:center}.tall .rail span{font-size:calc(14*var(--u))}
 .tall .hero{grid-template-columns:minmax(0,1fr);gap:calc(16*var(--u))}.tall .sheets{grid-template-columns:minmax(0,1fr)}
 .tall section.play>header{flex-wrap:wrap}.tall .play .name{text-align:center}.tall .steps{order:9;flex:1 0 100%}
-.tall .board{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,51fr) minmax(0,49fr);padding-left:calc(var(--l) + 16*var(--u))}.tall .board.solo{grid-template-rows:minmax(0,1fr)}
+.tall .board{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,46fr) minmax(0,54fr);padding-left:calc(var(--l) + 16*var(--u))}.tall .board.solo{grid-template-rows:minmax(0,1fr)}
 .tall .desk .say{min-height:0}
 @media(max-width:600px){
  .bar{padding-left:12px;padding-right:12px;gap:8px}.brand b{display:none}.bar nav button{padding:0 12px;gap:5px}.bar nav svg{display:none}
@@ -152,7 +154,7 @@ section[data-kind=book] .board.solo .page{max-width:1100px}
  .family{grid-template-columns:minmax(0,1fr);padding:16px}.family .pic{display:none}.toybox{grid-template-columns:repeat(3,1fr)}
  .hear span,.keys span{display:none}.hear,.keys{padding:0 12px;min-width:46px;justify-content:center}.kicker,.desk h2:first-child{padding-right:56px}
  .tall .steps{padding:3px;gap:2px}.steps button{font-size:14px;min-height:40px}
- .tall .board{grid-template-rows:minmax(0,45fr) minmax(0,55fr);padding:0 0 0}.side{border-radius:26px 26px 0 0}.side footer{padding-bottom:calc(var(--b) + 12px)}
+ .tall .board{grid-template-rows:minmax(0,42fr) minmax(0,58fr);padding:0 0 0}.side{border-radius:26px 26px 0 0}.side footer{padding-bottom:calc(var(--b) + 12px)}
  .goal{width:96px;right:8px;top:4px}.desk{padding:18px 18px 8px}
 }
 @media(max-height:520px){
