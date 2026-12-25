@@ -37,8 +37,9 @@ lines = lambda: json.loads((ROOT / '.cache' / 'lines.json').read_text())
 pace = lambda pack: 0.93 if pack in 'c1234' else 1.02
 
 
-# 模型会把一句话的头一格和最后一个字拖到 0.8 秒，听起来像多念了一个字。给每个音的长度加个上限（一格 25 毫秒）
-HEAD, TAIL = 24, 18
+# 模型会把一句话的头一格和最后一个字拖到 0.8 秒，听起来像多念了一个字。给每个音的长度加个上限（一格 25 毫秒），三个字以内的再短一点
+HEAD, TAIL, SHORT = 24, 18, 13
+brief = lambda t: len(re.sub(r'[^\u4e00-\u9fffA-Za-z0-9]', '', t)) <= 3
 
 
 def capped(path):
@@ -68,7 +69,7 @@ def say(k, n):
         if to.exists(): continue
         p = g2p(norm(o['text']))[0]
         for a, b in SOUND: p = p.replace(a, b)
-        t = [ids[c] for c in p]; cap = np.full(len(t) + 2, 99, np.float32); cap[0] = HEAD; cap[len(p.rstrip('.!?,;: '))] = TAIL
+        t = [ids[c] for c in p]; cap = np.full(len(t) + 2, 99, np.float32); cap[0] = HEAD; cap[len(p.rstrip('.!?,;: '))] = SHORT if brief(o['text']) else TAIL
         a = net.run(None, {'cap': cap, 'tokens': np.array([[0, *t, 0]], dtype=np.int64), 'style': style[min(len(t), 509)], 'speed': np.array([pace(o['pack'])], dtype=np.float32)})[0]
         # 去掉头尾的空白，音量统一
         loud = np.flatnonzero(np.abs(a) > 0.012); a = a[max(0, loud[0] - 900):loud[-1] + 3000]
