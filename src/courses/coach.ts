@@ -84,6 +84,8 @@ export class Coach {
   }
   private get pace() { return PACE[this.course.band as 'b']; }
   get wins() { return this.once ? 1 : this.unit.wins ?? this.pace.wins; }
+  /** 刚才那一题是不是自己做出来的 */
+  alone = false;
   /** 热身时只做一次 */
   once = false;
   private get small() { return this.course.band === 'b'; }
@@ -102,12 +104,13 @@ export class Coach {
       while (won < this.wins) {
         this.host.progress('solo', won, this.wins);
         const clean = await this.play('solo', this.cases.get('solo', index++), u.solo);
-        if (clean || u.id === 'all') { won++; stuck = 0; } else stuck++;
+        this.alone = clean || u.id === 'all';
+        // 靠提示做完也是在进步：再跟一遍，就往前走一格，不会一直卡在这里
+        if (this.alone) { won++; stuck = 0; } else if (++stuck === 2) { stuck = 0; won++; if (won < this.wins) { await this.host.cheer(false); this.check(); await this.rounds('follow', u.follow, 1); } }
         this.host.progress('solo', won, this.wins);
         await this.host.cheer(won === this.wins); this.check();
         if (won === this.wins) return 'passed';
         if (this.host.timeUp()) return 'time';
-        if (stuck === 2) { stuck = 0; await this.rounds('follow', u.follow, 1); }
       }
       return 'passed';
     } catch (e) { if (e instanceof Stopped) return 'stopped'; throw e; }

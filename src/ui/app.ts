@@ -59,7 +59,7 @@ export class App {
 <section data-screen="course"></section>
 <section data-screen="lesson">
   <canvas aria-label="魔方，用手指拖一拖就会转"></canvas>
-  <div class="head"><ol class="beads" aria-label="这一课的四个环节"></ol><div class="title" hidden><b></b><span class="pips" aria-hidden="true"></span></div><div class="strip" hidden></div></div>
+  <div class="head"><div class="row"><ol class="beads" aria-label="这一课的四个环节"></ol><div class="title" hidden><b></b><span class="pips" aria-hidden="true"></span></div></div><div class="strip" hidden></div></div>
   <button class="round handle" data-turn="up" aria-label="楼上转一转">${ICONS.up}</button>
   <button class="round handle" data-turn="side" aria-label="旁边翻一翻">${ICONS.side}</button>
   <div class="hand">${HAND}</div>
@@ -149,7 +149,9 @@ export class App {
   private room(ms: number) {
     this.measured -= ms; if (this.measured > 0) return; this.measured = 200;
     const box = this.el.getBoundingClientRect(), h = box.height, w = box.width, edge = (q: string, side: 'top' | 'bottom' | 'left') => { const e = this.$(q); if (e.hidden) return null; const r = e.getBoundingClientRect(); return r.width ? r[side] - box[side === 'left' ? 'left' : 'top'] : null; };
-    const bubble = !this.$('.talk').classList.contains('quiet') && this.$('.bubble p').textContent ? edge('.bubble', 'top') : null;
+    const open = !this.$('.talk').classList.contains('quiet') && !!this.$('.bubble p').textContent;
+    // 横屏时气泡缩在左下角，碰不到中间的魔方，就不用让地方
+    const bubble = open && this.$('.bubble').getBoundingClientRect().right - box.left > w * 0.37 ? edge('.bubble', 'top') : null;
     const top = edge('.head', 'bottom') ?? 0, padTop = edge('.pad', 'top'), padLeft = edge('.pad', 'left'), side = padLeft !== null && w > h;
     this.stage!.space = { top: Math.min(top + 6, h * 0.42), bottom: Math.min(h * 0.42, Math.max(h * 0.05, bubble === null ? 0 : h - bubble, padTop === null || side ? 0 : h - padTop)), left: 0, right: side ? w - padLeft! : 0 };
   }
@@ -365,7 +367,7 @@ export class App {
     this.course = course; this.load(course.id, course.band);
     this.$('.title b').textContent = this.t(course.band === 'b' ? u.name : `${course.units.indexOf(u) + 1}. ${u.name}`);
     const host = this.coachHost(run, course), progress = host.progress; let won = 0;
-    host.progress = (p, d, t) => { if (p === 'solo' && d > won) { won = d; this.store.win(course.id); } progress(p, d, t); };
+    host.progress = (p, d, t) => { if (p === 'solo' && d > won) { won = d; if (this.coach?.alone) this.store.win(course.id); } progress(p, d, t); };
     const coach = this.coach = new Coach(course, u, host); coach.once = !!warm;
     if (warm) await this.say(SAY.warm);
     if (run !== this.turnNo) return;

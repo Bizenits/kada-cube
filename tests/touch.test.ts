@@ -60,6 +60,6 @@ describe('手指拖动', () => {
   it('提示哪一层，点那一层的任何一块都算', () => {
     const { act, drag, stage } = setup('cube3'); act.hint(2, 'U2'); const s = stage.screen(act.scene.world([-1, 1, 1.5]));
     expect(drag(s.x, s.y, 0, 0)).toEqual(['U2']); expect(drag(s.x, s.y, -80, 0)).toEqual(['U2']); expect(base('U2')).toBe('U');
-    expect(act.hand()).toBeTruthy();
+    act.hint(2, 'U2'); act.frame(700, { top: 0, bottom: 0, left: 0, right: 0 }); expect(act.hand()).toBeTruthy(); act.hint(0, null); act.frame(700, { top: 0, bottom: 0, left: 0, right: 0 }); expect(act.hand()).toBeNull();
   });
 });

@@ -1,5 +1,6 @@
 import { Vector2, Vector3 } from 'three';
 import { base, cross, dot, norm, type Poly, type State, type Turn, type V3 } from '../poly/engine.ts';
+import type { Arc } from '../poly/arc.ts';
 import { ease, type Stage } from './stage.ts';
 import { PolyScene } from './polyscene.ts';
 import type { MakeCanvas } from './scene.ts';
@@ -24,6 +25,8 @@ export class PolyAct {
   private families: Family[] = [];
   private carry: { fam: Family; steps: number } | null = null;
   private spun = 0;
+  private drawn = '';
+  private path: Arc | null = null;
 
   constructor(private stage: Stage, make: MakeCanvas) { this.scene = new PolyScene(make); }
 
@@ -39,14 +42,14 @@ export class PolyAct {
     });
   }
   show(s: State) { this.carry = null; this.scene.setState(s); }
-  hint(level: 0 | 1 | 2, id: string | null) { this.hinted = id && level ? this.poly!.turn(id) : null; this.strong = level === 2; if (!this.hinted) this.scene.glow(null, 0); this.scene.aim(null); }
+  hint(level: 0 | 1 | 2, id: string | null) { this.hinted = id && level ? this.poly!.turn(id) : null; this.strong = level === 2; this.drawn = ''; if (!this.hinted) this.scene.glow(null, 0); this.scene.aim(null); }
 
   async turn(id: string, slow: boolean) {
     const p = this.poly!, t = p.turn(id), c = this.carry, same = c && c.fam.base === base(id) && !!c.fam.turn.whole === !!t.whole;
     const from = same ? c.steps * c.fam.unit / t.angle : 0; this.carry = null;
     if (same && t.whole) this.scene.peek.yaw = 0;
     const goal = Math.abs(t.angle) > 179.9 && from < 0 ? -1 : 1, far = Math.max(0.15, Math.abs(goal - from)), size = Math.sqrt(Math.abs(t.angle) / 90), ms = (slow ? 900 : this.taps ? 420 : 300) * far * size;
-    this.scene.aim(null);
+    this.scene.aim(null); this.drawn = '';
     await this.stage.animate(ms, k => { this.scene.pose(t, from + (goal - from) * ease(k)); });
     this.scene.setState(p.apply(this.scene.stateNow(), id));
   }
@@ -54,13 +57,17 @@ export class PolyAct {
   frame(clock: number, space: { top: number; bottom: number; left: number; right: number }) {
     const calm = this.stage.calm, s = this.scene;
     s.frame(this.stage.w, this.stage.h, space);
-    if (this.hinted && !this.stage.moving && !this.carry) { s.glow(this.hinted, calm ? 0.5 : 0.5 + 0.4 * Math.sin(clock / 220)); s.aim(this.strong ? this.hinted : null); } else if (this.carry) s.aim(null);
+    if (this.hinted && !this.stage.moving && !this.carry) { s.glow(this.hinted, calm ? 0.5 : 0.5 + 0.4 * Math.sin(clock / 220)); 
+      // 箭头只在要转的一下、样子或屏幕变了以后重画
+      const key = `${this.strong ? this.hinted.id : ''}|${this.stage.w}|${this.stage.h}|${Math.round(space.top + space.bottom)}|${s.stateNow().join()}`;
+      if (key !== this.drawn) { this.drawn = key; s.aim(this.strong ? this.hinted : null); this.path = this.strong ? s.arc(this.hinted) : null; }
+    } else if (this.drawn) { this.drawn = ''; s.aim(null); }
     this.spun = calm ? 0.6 : (clock % 1700) / 1700;
   }
   /** 小手现在该在哪里：沿着箭头滑过去 */
   hand(): { x: number; y: number; show: number } | null {
-    if (!this.hinted || !this.strong || this.stage.moving || this.carry) return null;
-    const k = Math.min(1, Math.max(0, (this.spun - 0.15) / 0.55)), q = this.stage.screen(this.scene.world(this.scene.arc(this.hinted).at(0.08 + 0.8 * ease(k))));
+    if (!this.path || !this.drawn || !this.strong) return null;
+    const k = Math.min(1, Math.max(0, (this.spun - 0.15) / 0.55)), q = this.stage.screen(this.scene.world(this.path.at(0.08 + 0.8 * ease(k))));
     return { ...q, show: this.spun > 0.9 ? 0 : 1 };
   }
 
@@ -91,6 +98,18 @@ export class PolyAct {
     }
     return best;
   }
+  /** 手指顺着画出来的箭头滑，哪怕滑在魔方外面，也算转那一层 */
+  private follow(x: number, y: number, dx: number, dy: number): { fam: Family; v: [number, number] } | 'whole' | null {
+    const h = this.hinted, a = this.path; if (!h || !a || !this.strong) return null;
+    const near = Math.max(56, Math.min(this.stage.w, this.stage.h) * 0.11); let best = near, k0 = -1;
+    for (let k = 0; k <= 1.001; k += 0.05) { const q = this.stage.screen(this.scene.world(a.at(k))), d = Math.hypot(q.x - x, q.y - y); if (d < best) { best = d; k0 = k; } }
+    if (k0 < 0) return null;
+    const p = a.at(Math.min(0.9, k0)), s = this.stage.screen(this.scene.world(p)), e = this.stage.screen(this.scene.world(a.at(Math.min(0.9, k0) + 0.1))), mx = e.x - s.x, my = e.y - s.y;
+    if ((mx * dx + my * dy) / (Math.hypot(mx, my) * Math.hypot(dx, dy) || 1) < 0.55) return null;
+    if (h.whole) return 'whole';
+    const fam = this.families.find(f => f.base === base(h.id) && !f.turn.whole);
+    return fam ? { fam, v: this.slide(fam, p) } : null;
+  }
   private limit(f: Family, steps: number) { const most = Math.max(...[...f.ids.keys()].map(Math.abs)); return Math.max(-most, Math.min(most, steps)); }
 
   listen(c: HTMLCanvasElement) {
@@ -110,7 +129,7 @@ export class PolyAct {
       if (!from.kind) {
         if (l < 11 || this.stage.moving) return;
         from.hit ??= this.hit(from.x, from.y);
-        const got = from.hit && this.pick(from.hit, from.dx, from.dy);
+        const along = this.follow(from.x, from.y, from.dx, from.dy), got = along === 'whole' ? null : along ?? (from.hit && this.pick(from.hit, from.dx, from.dy));
         if (got) {
           from.fam = got.fam; from.v = got.v;
           from.kind = [...got.fam.ids.values()].some(id => this.poly!.canTurn(this.scene.stateNow(), id)) ? 'layer' : 'dead';

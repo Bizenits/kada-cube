@@ -131,7 +131,7 @@ export class PolyScene {
   }
   glow(t: Turn | null, amount: number) {
     // 要转的那一层亮着，别的暗一点
-    this.pics.forEach((x, i) => { const on = !t || t.whole || this.inTurn(t, i); x.mat.emissive.set(0xffe6a8).multiplyScalar(t && !t.whole && on ? amount * 0.4 : 0); x.mat.color.setScalar(on ? 1 : 0.5); });
+    this.pics.forEach((x, i) => { const on = !t || t.whole || this.inTurn(t, i); x.mat.emissive.set(0xffe6a8).multiplyScalar(t && !t.whole && on ? amount * 0.2 : 0); x.mat.color.setScalar(on ? 1 : 0.5); });
     const s = 1 + amount * 0.02; this.targets.scale.setScalar(s);
   }
 

@@ -1,6 +1,6 @@
 import { Raycaster, Vector2, Vector3, WebGLRenderer, type Mesh } from 'three';
 import type { Move, State, Vec } from '../puzzles/cuboid.ts';
-import { facing } from '../puzzles/cuboid.ts';
+import { apply, facing } from '../puzzles/cuboid.ts';
 import type { Lesson } from '../lessons/lessons.ts';
 import { CubeScene } from './scene.ts';
 import { PolyAct } from './polyact.ts';
@@ -59,6 +59,8 @@ export class Stage {
     this.carry = null;
     const ms = (slow ? 1100 : 480) * (move.turns === 2 ? 1.25 : 1) * (1 - from * 0.6);
     await this.animate(ms, t => this.cube.pose(move, from + (1 - from) * ease(t)));
+    // 转完就记住新的样子：下一次转、下一次点，都从这里开始
+    this.cube.setState(apply(this.cube.current, move));
   }
   /** 轻轻晃一下：这里现在不转 */
   nope() { const peek = this.mode === 'poly' ? this.poly.scene.peek : this.cube.peek; void this.animate(320, t => { peek.yaw = this.calm ? 0 : Math.sin(t * Math.PI * 4) * 4 * (1 - t); }); }

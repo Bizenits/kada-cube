@@ -81,6 +81,7 @@ export class CubeScene {
     this.setState(def.start);
   }
 
+  get current() { return this.state; }
   setState(state: State) { this.state = state; this.pose(null, 0); }
 
   /** 把 move 这一层转到 t（0 到 1）的位置 */
@@ -104,7 +105,7 @@ export class CubeScene {
   }
 
   /** 按画布大小安排镜头。lift 让魔方往上挪一点，给下面的按钮留地方。 */
-  frame(w: number, h: number, room = 1) {
+  frame(w: number, h: number, room = 0.9) {
     this.root.rotation.set(rad(this.peek.pitch), rad(this.view.yaw + this.peek.yaw), 0);
     this.root.position.y = this.hop;
     const half = rad(this.camera.fov) / 2, aspect = w / h;
@@ -113,6 +114,8 @@ export class CubeScene {
     this.camera.aspect = aspect;
     this.camera.position.set(0, Math.sin(p) * dist, Math.cos(p) * dist);
     this.camera.lookAt(0, 0, 0);
+    // 往上让一点，下面留给咔咔说话
+    this.camera.setViewOffset(w, h, 0, h * 0.035, w, h);
     this.camera.updateProjectionMatrix();
     const floor = -(this.def?.dims[1] ?? 1) / 2 - 0.12, r = this.radius * (2.5 - Math.min(this.hop, 1) * 0.8);
     this.shadow.position.y = floor; this.shadow.scale.set(r, r, 1);

@@ -117,7 +117,7 @@ describe('整个应用', () => {
   it('跟着做的时候有步骤条，点亮着的一格也能转；真魔方模式能前后走', async () => {
     enter('c'); app.session.minutes = 999; app.store.data.allOpen = true; app.go('home'); tap('[data-course=cube3]'); tap('[data-unit=babies]');
     for (let i = 0; i < 80 && app.coach.phase === 'look'; i++) await step(800);
-    await step(1500); expect(app.coach.phase).toBe('follow'); expect(el.querySelector('.strip')!.textContent).toContain('上楼歌');
+    await step(1500); expect(app.coach.phase).toBe('follow'); expect(el.querySelector<HTMLElement>('.strip')!.hidden).toBe(false);
     const n = app.stage.poly.log.length; tap('.strip [data-do=press]'); await step(20); expect(app.stage.poly.log.length).toBe(n + 1);
     app.real(app.now.course, app.now.unit); expect(app.now.kind).toBe('real'); const len = app.now.ids.length;
     for (let i = 0; i < len; i++) { tap('[data-do=step]'); await step(20); } expect(app.now.at).toBe(len); expect(el.querySelector<HTMLElement>('.strip')!.hidden).toBe(true);

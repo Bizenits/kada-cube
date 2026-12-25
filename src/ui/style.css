@@ -51,8 +51,9 @@ h1{font-size:clamp(40px,11vmin,84px);line-height:1.05;font-weight:900}
 [data-screen=lesson]{padding:0}
 [data-screen=lesson]>canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 .head{position:absolute;left:0;right:0;top:calc(var(--t) + 16px);display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none}
-.head>*{pointer-events:auto}
-.beads{display:flex;gap:clamp(6px,1.6vmin,14px);list-style:none;margin:0;padding:0;pointer-events:none!important}
+.strip{pointer-events:auto}
+.row{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 18px;max-width:calc(100vw - 2*var(--btn) - 44px)}
+.beads{display:flex;gap:clamp(6px,1.6vmin,14px);list-style:none;margin:0;padding:0;}
 .beads li{position:relative;width:clamp(36px,8vmin,60px);aspect-ratio:1;border-radius:50%;padding:clamp(7px,1.7vmin,13px);background:conic-gradient(var(--teal) calc(var(--n)*360deg),rgba(255,246,228,.75) 0);color:var(--ink)}
 .beads li.now{outline:4px solid var(--ink)}.beads svg{width:100%;height:100%;display:block}
 .handle{position:absolute;left:0;top:0;background:#8ff0dc}
@@ -83,12 +84,12 @@ h1{font-size:clamp(40px,11vmin,84px);line-height:1.05;font-weight:900}
 [data-screen=lesson]:not([data-kind=kid]) .talk{max-width:calc(100% - var(--btn) - 44px)}
 [data-screen=lesson]:not([data-kind=kid]) .bubble{white-space:normal;max-width:23em;margin-bottom:14px;padding:10px 16px;font-size:clamp(18px,2.5vmin,23px);line-height:1.45;text-wrap:pretty}
 .talk.quiet .bubble{display:none}
-.title{display:flex;align-items:center;gap:12px;max-width:calc(100vw - 2*var(--btn) - 50px);font-size:clamp(19px,2.9vmin,26px);line-height:1.2}
-.title b{font-weight:900}
+.title{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 12px;font-size:clamp(19px,2.9vmin,26px);line-height:1.2}
+.title b{font-weight:900;white-space:nowrap}
 .pips{display:flex;gap:5px;flex:none}.pips i{width:13px;height:13px;border-radius:50%;background:rgba(255,246,228,.85)}.pips i.on{background:var(--teal)}
 .pips .long{width:110px;border-radius:9px;background:linear-gradient(var(--teal) 0 0) 0/calc(var(--n)*100%) 100% no-repeat rgba(255,246,228,.85)}
 .strip{display:flex;flex-direction:column;align-items:center;gap:4px;max-width:min(100vw - 24px,860px);background:rgba(255,246,228,.94);border-radius:24px;padding:6px 12px 10px}
-.strip p{display:flex;gap:12px;min-height:1.4em;font-size:clamp(17px,2.4vmin,22px);line-height:1.4}.strip p b{font-weight:900}.strip p span{color:#8f1f4b;font-weight:900}
+.strip p{display:flex;white-space:nowrap;gap:12px;min-height:1.4em;font-size:clamp(17px,2.4vmin,22px);line-height:1.4}.strip p b{font-weight:900}.strip p span{color:#8f1f4b;font-weight:900}
 .chips{position:relative;display:flex;gap:6px;max-width:100%;overflow-x:auto;scrollbar-width:none;padding:3px}
 .chip{flex:none;width:clamp(56px,8.4vmin,74px);display:grid;justify-items:center;gap:2px;padding:4px;border-radius:16px;font-size:17px;line-height:1.1}
 .chip svg{width:100%;height:auto;display:block}.chip b{font-weight:900;white-space:nowrap}
@@ -183,6 +184,7 @@ h4{margin:18px 0 4px;font-size:18px}.page details{margin-top:14px}.page summary{
  .street{grid-template-columns:repeat(2,minmax(0,1fr));width:min(100%,56vh,620px);gap:clamp(12px,2.6vh,34px) clamp(16px,6vw,44px)}
  [data-screen=home]{padding-bottom:calc(var(--b) + var(--btn) + 46px)}
  .ages{grid-template-columns:repeat(2,1fr);max-width:480px;margin-inline:auto}
+ [data-screen=course] .page{padding-top:calc(var(--btn) + 26px)}
  .wall b{font-size:clamp(20px,5vw,30px)}
  [data-kind=kid] .head{top:calc(var(--t) + 14px + var(--btn) + 22px)}
  [data-kind=kid] .tools{left:auto;right:calc(var(--r) + 14px);top:calc(var(--t) + 74px)}
@@ -196,9 +198,13 @@ h4{margin:18px 0 4px;font-size:18px}.page details{margin-top:14px}.page summary{
  :root{--btn:76px}
  [data-screen=home]{padding-top:calc(var(--t) + 8px)}.tabs button{min-height:46px}
  [data-screen=lesson]:not([data-kind=kid]) .head{top:calc(var(--t) + 8px);gap:5px}
- [data-screen=lesson]:not([data-kind=kid]) .bubble{max-width:15em;font-size:17px}
- [data-screen=lesson]:not([data-kind=kid]) .tools{gap:12px;top:calc(var(--t) + 80px)}
- [data-screen=lesson]:not([data-kind=kid]):has(.beads:not([hidden])) .title{position:absolute;left:calc(var(--l) + var(--btn) + 28px);top:8px;flex-direction:column;align-items:flex-start;gap:6px;max-width:26vw}
+ [data-screen=lesson]:not([data-kind=kid]) .row{position:absolute;left:calc(var(--l) + var(--btn) + 28px);top:4px;flex-direction:column;align-items:flex-start;gap:6px;max-width:25vw}
+ [data-screen=lesson]:not([data-kind=kid]) .title{justify-content:flex-start}
+ .strip{flex-direction:row;gap:12px;padding:4px 12px;max-width:62vw;margin-left:16vw}
+ .strip p{flex-direction:column;gap:0;font-size:16px;line-height:1.3}
+ .chip,.many .chip{width:46px;font-size:14px;gap:0}
+ [data-screen=lesson]:not([data-kind=kid]) .bubble{max-width:12em;font-size:17px;line-height:1.35}
+ [data-screen=lesson]:not([data-kind=kid]) .tools{gap:12px}
  .ages{margin-top:14px}[data-screen=who] .page{padding-top:6px}.ages svg{width:min(70%,110px)}
  [data-screen=door]{flex-direction:column;gap:4px}.gate{width:auto;height:58vh}
  .bubble{margin-bottom:10px;font-size:19px}
