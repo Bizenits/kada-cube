@@ -41,9 +41,13 @@ public class MainActivity extends Activity {
     private Speech speech;
     private volatile boolean drawn;
     private String edges = "";
+    /** 正在上课；画面被系统关掉重开时，回到那一页 */
+    private volatile boolean held;
+    private boolean again;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        again = state != null && state.getBoolean("held");
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
         if (Build.VERSION.SDK_INT >= 28) {
             WindowManager.LayoutParams p = getWindow().getAttributes();
@@ -101,9 +105,9 @@ public class MainActivity extends Activity {
                 return new WebResourceResponse("text/plain", "utf-8", 404, "None", Collections.emptyMap(), new ByteArrayInputStream(new byte[0]));
             }
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return !HOST.equals(r.getUrl().getHost()); }
-            @Override public void onPageFinished(WebView v, String url) { edges = ""; v.requestApplyInsets(); }
+            @Override public void onPageFinished(WebView v, String url) { edges = ""; v.requestApplyInsets(); if (again) { again = false; tell("again()"); } }
             /** 画面那一半崩了，就重开。进度都存着 */
-            @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { ((FrameLayout) v.getParent()).removeView(v); v.destroy(); web = null; recreate(); return true; }
+            @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { ((FrameLayout) v.getParent()).removeView(v); v.destroy(); web = null; again = held; open(); return true; }
         });
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(0xffffffff);
@@ -133,6 +137,7 @@ public class MainActivity extends Activity {
     }
     @Override public void onWindowFocusChanged(boolean has) { super.onWindowFocusChanged(has); if (has) full(); }
 
+    @Override protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); out.putBoolean("held", held); }
     @Override protected void onPause() { if (web != null) { web.evaluateJavascript("window.kada&&kada.rest()", null); web.onPause(); } if (speech != null) speech.hush(); super.onPause(); }
     @Override protected void onResume() { super.onResume(); if (web != null) { web.onResume(); tell("wake()"); } }
     @Override protected void onDestroy() { if (speech != null) speech.close(); if (web != null) { web.destroy(); web = null; } super.onDestroy(); }
@@ -153,6 +158,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void hush() { runOnUiThread(() -> speech.hush()); }
         @JavascriptInterface public void buzz() { runOnUiThread(() -> { if (web != null) web.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); }); }
         @JavascriptInterface public void awake(boolean on) { runOnUiThread(() -> { if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); }); }
+        @JavascriptInterface public void hold(boolean on) { held = on; }
         @JavascriptInterface public void ready() { runOnUiThread(() -> { drawn = true; findViewById(android.R.id.content).invalidate(); }); }
     }
 }

@@ -60,6 +60,7 @@ if (job.life) {
   sh('settings', 'put', 'system', 'accelerometer_rotation', '0'); const was = await run('innerWidth>innerHeight'); const at = Number(sh('settings', 'get', 'system', 'user_rotation')) || 0;
   sh('settings', 'put', 'system', 'user_rotation', String((at + 1) % 4)); await sleep(2500); snap('life-turned'); want('转过屏幕，还在同一页', (await run('innerWidth>innerHeight')) !== was && (await run('kadaApp.player.at===1')));
   sh('settings', 'put', 'system', 'user_rotation', String(at)); await sleep(2000);
+  sh('settings', 'put', 'global', 'always_finish_activities', '1'); key('KEYCODE_HOME'); await sleep(2500); sh('am', 'start', '-n', `${APP}/.MainActivity`); await sleep(4000); await join(); want('被系统关掉再回来，还在同一页', await run('kadaApp.player?.at===1')); sh('settings', 'put', 'global', 'always_finish_activities', '0');
   key('KEYCODE_BACK'); await sleep(900); want('返回键回到课程表', (await place()) === 'home'); snap('life-home');
   await launch(); want('关掉再开，记得上到哪一课', (await run(`document.querySelector('.go').textContent`)).includes('5-2')); await run(`document.querySelector('.go').click()`); want('接着上，回到那一页', await run('kadaApp.player.at===1'));
   await run('kada.back()'); key('KEYCODE_BACK'); await sleep(1200); want('课程表里按返回，离开应用', !sh('dumpsys', 'window').match(/mCurrentFocus.*cube\.kada\.app/));

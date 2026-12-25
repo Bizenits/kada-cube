@@ -38,7 +38,7 @@ export class App {
     addEventListener('keydown', e => { if (this.player?.key(e)) e.preventDefault(); });
     this.el.addEventListener('pointerdown', () => this.sound.unlock(), true);
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.rest(); });
-    if (window.kada) { window.kada.rest = () => this.rest(); window.kada.wake = () => { this.last = 0; }; window.kada.back = () => { if (this.place === 'home') return false; this.show(this.place === 'play' ? this.from : 'home'); return true; }; }
+    if (window.kada) { window.kada.rest = () => this.rest(); window.kada.wake = () => { this.last = 0; }; window.kada.again = () => { const l = lessonById(this.store.data.last ?? ''); if (l && this.place === 'home') this.learn(l, true); }; window.kada.back = () => { if (this.place === 'home') return false; this.show(this.place === 'play' ? this.from : 'home'); return true; }; }
     addEventListener('popstate', () => { if (this.place === 'play') this.show(this.from); });
     this.show('home');
     const loop = (now: number) => { this.frame(Math.min(100, now - (this.last || now))); this.last = now; requestAnimationFrame(loop); };
@@ -52,7 +52,7 @@ export class App {
   }
 
   show(to: Exclude<Place, 'play'> | Place) {
-    this.player?.stop(); this.player = null; shell?.awake(false);
+    this.player?.stop(); this.player = null; shell?.awake(false); shell?.hold(false);
     if (this.place === 'home') this.spot = this.el.scrollTop;
     const back = this.place === 'play' && to === 'home'; this.place = to; this.el.dataset.at = to;
     const main = this.$('main'); main.hidden = false; this.$('.bar').hidden = false; this.$('.play').hidden = true; this.$('.play').innerHTML = '';
@@ -85,6 +85,7 @@ export class App {
     // 上一课学过，才拿一题来热身；没学过就直接讲
     const warm = before && before.level === l.level && this.store.learned(before.id) ? before : undefined;
     this.open({ mode: 'lesson', title: l.title, kicker: `第 ${l.level} 级 ${level.name}，第 ${l.n} 课`, level: l.level, puzzle: l.puzzle, lesson: l, slides: slidesOf(l, warm) }, () => { const had = this.store.learned(l.id); this.store.finish(l.id); return had ? '又学了一遍，记得更牢。' : '明天来复习一题，看看还记不记得。'; }, () => LESSONS[i + 1] ?? null, (at, of) => { this.store.data.page = { at, of }; this.store.save(); });
+    shell?.hold(true);
     if (page && page.of === this.player!.course.slides.length && page.at) this.player!.go(page.at);
   }
   review(l: Lesson) { this.open({ mode: 'review', title: l.title, kicker: `复习 第 ${l.level} 级第 ${l.n} 课`, level: l.level, puzzle: l.puzzle, lesson: l, slides: tasksOnly(l.puzzle, l.tasks, true) }, () => { this.store.finish(l.id); return this.store.data.done[l.id].next ? '还记得。过几天再来一次。' : '三次都记得，这一课记牢了。'; }); }

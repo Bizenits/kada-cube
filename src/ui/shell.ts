@@ -2,7 +2,7 @@
 type Box = Record<string, (...a: never[]) => unknown>;
 declare global { interface Window { KadaAndroid?: Box; __kadaSaved?: string; kada?: Inside } }
 /** 壳反过来叫网页做的事 */
-export interface Inside { spoken(id: number): void; voice(ok: boolean): void; back(): boolean; rest(): void; wake(): void; edges(top: number, right: number, bottom: number, left: number): void }
+export interface Inside { spoken(id: number): void; voice(ok: boolean): void; back(): boolean; rest(): void; wake(): void; again(): void; edges(top: number, right: number, bottom: number, left: number): void }
 export interface Shell {
   readonly name: 'android' | 'ios';
   readonly saved: string | null;
@@ -15,6 +15,8 @@ export interface Shell {
   buzz(): void;
   /** 上课时屏幕别自己黑掉 */
   awake(on: boolean): void;
+  /** 正在上一课。系统把画面关掉重开时，壳会叫 again，回到那一页 */
+  hold(on: boolean): void;
   ready(): void;
 }
 
@@ -29,11 +31,11 @@ export function findShell(w: Window = window): Shell | null {
     save: t => tell('save', t),
     speak: (t, rate) => new Promise(done => { const id = ++count; for (const f of waiting.values()) f(); waiting.clear(); waiting.set(id, done); tell('speak', id, t, rate); }),
     hush: () => { for (const f of waiting.values()) f(); waiting.clear(); tell('hush'); },
-    buzz: () => tell('buzz'), awake: on => tell('awake', on), ready: () => tell('ready'),
+    buzz: () => tell('buzz'), awake: on => tell('awake', on), hold: on => tell('hold', on), ready: () => tell('ready'),
   };
   const page = w.document.documentElement; page.classList.add('app', shell.name);
   w.kada = {
-    spoken: id => { waiting.get(id)?.(); waiting.delete(id); }, voice: ok => { shell.voice = ok; }, back: () => false, rest: () => {}, wake: () => {},
+    spoken: id => { waiting.get(id)?.(); waiting.delete(id); }, voice: ok => { shell.voice = ok; }, back: () => false, rest: () => {}, wake: () => {}, again: () => {},
     edges: (...e) => { ['--t', '--r', '--b', '--l'].forEach((k, i) => page.style.setProperty(k, `${e[i]}px`)); },
   };
   return shell;

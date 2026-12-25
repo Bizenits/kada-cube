@@ -7,6 +7,9 @@ final class Room: UIViewController, WKNavigationDelegate {
     private let cover = UIView()
     private let speech = Speech()
     private let tap = UIImpactFeedbackGenerator(style: .light)
+    /// 正在上课；画面那一半重开时，回到那一页
+    private var held = false
+    private var again = false
     private static let store = "saved"
 
     override var prefersStatusBarHidden: Bool { true }
@@ -80,6 +83,7 @@ final class Room: UIViewController, WKNavigationDelegate {
             UIView.animate(withDuration: 0.25, delay: 0.05, options: []) { self.cover.alpha = 0 } completion: { _ in self.cover.removeFromSuperview() }
         case "save": if m.count > 1, let t = m[1] as? String { UserDefaults.standard.set(t, forKey: Room.store) }
         case "speak": if m.count > 3, let id = m[1] as? Int, let t = m[2] as? String { speech.say(id, t, rate: (m[3] as? Double) ?? 0.9) }
+        case "hold": held = m.count > 1 && (m[1] as? Bool) == true
         case "hush": speech.hush()
         case "buzz": tap.impactOccurred(intensity: 0.6)
         case "awake": UIApplication.shared.isIdleTimerDisabled = (m.count > 1 && (m[1] as? Bool) == true)
@@ -98,8 +102,10 @@ final class Room: UIViewController, WKNavigationDelegate {
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
         let hands = webView.configuration.userContentController, saved = UserDefaults.standard.string(forKey: Room.store) ?? ""
         hands.addUserScript(WKUserScript(source: "window.__kadaSaved=\(quoted(saved))", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        again = held
         load()
     }
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { if again { again = false; tell("again()") } }
 }
 
 private final class Ear: NSObject, WKScriptMessageHandler {

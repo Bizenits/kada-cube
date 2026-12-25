@@ -18,7 +18,10 @@ jobs:
 
   ios:
     needs: web
-    runs-on: macos-15-intel
+    # 苹果的电脑有时排不上，哪一种先轮到就用哪一种
+    strategy: { fail-fast: false, matrix: { mac: [macos-26, macos-15, macos-14] } }
+    runs-on: ${{ matrix.mac }}
+    continue-on-error: true
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
@@ -34,18 +37,19 @@ jobs:
           mkdir -p ../../out/Payload && cp -R build/Release-iphoneos/Kada.app ../../out/Payload/
           cd ../../out && zip -qry kada-unsigned.ipa Payload && rm -r Payload && unzip -l kada-unsigned.ipa && lipo -archs ../apps/ios/build/Release-iphoneos/Kada.app/Kada && plutil -p ../apps/ios/build/Release-iphoneos/Kada.app/Info.plist
       - uses: actions/upload-artifact@v5
-        with: { name: ios, path: out }
+        with: { name: 'ios-pack-${{ matrix.mac }}', path: out }
       - name: 打包给模拟器检查的版本
         working-directory: apps/ios
         run: |
           xcodebuild -project Kada.xcodeproj -scheme Kada -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath sim CODE_SIGNING_ALLOWED=NO build-for-testing | tail -30
           tar czf ../../sim.tgz sim/Build/Products
       - uses: actions/upload-artifact@v5
-        with: { name: ios-sim, path: sim.tgz }
+        with: { name: 'ios-sim-${{ matrix.mac }}', path: sim.tgz }
 
   ios-check:
     needs: ios
-    runs-on: macos-15
+    if: "!cancelled()"
+    runs-on: ${{ matrix.mac || 'macos-15' }}
     timeout-minutes: 75
     strategy:
       fail-fast: false
@@ -61,10 +65,10 @@ jobs:
       - uses: actions/setup-node@v7
         with: { node-version: 22 }
       - uses: actions/download-artifact@v5
-        with: { name: ios-sim }
+        with: { pattern: 'ios-sim-*', path: sims }
       - name: 打开模拟器
         run: |
-          tar xzf sim.tgz -C apps/ios; mkdir -p shots
+          tar xzf $(ls sims/*/sim.tgz | head -1) -C apps/ios; mkdir -p shots
           id=$(xcrun simctl list devices available -j | python3 -c "import json,re,sys; d=json.load(sys.stdin)['devices']; a=[x for k in sorted(d) for x in d[k] if 'iOS' in k and re.search(r'''${{ matrix.like }}''',x['name'])]; print(a[-1]['udid']); print(a[-1]['name'],file=sys.stderr)")
           echo "id=$id" >> $GITHUB_ENV; xcrun simctl boot $id; xcrun simctl bootstatus $id | tail -1
           xcrun simctl status_bar $id override --time 9:41 || true
