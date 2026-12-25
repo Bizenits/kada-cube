@@ -67,10 +67,12 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           echo "$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools" | tr : '\n' >> $GITHUB_PATH
           export PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH
+          mkdir -p shots $HOME/.android/avd; export ANDROID_AVD_HOME=$HOME/.android/avd; ls -l /dev/kvm
           yes | sdkmanager --install emulator platform-tools "system-images;android-${{ matrix.api }};google_apis;x86_64" > /dev/null
           echo no | avdmanager create avd -n pad -k "system-images;android-${{ matrix.api }};google_apis;x86_64" -d pixel_c
           nohup emulator -avd pad -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 -cores 4 > emulator.log 2>&1 &
-          timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          sleep 15; cat emulator.log | head -40; pgrep -f qemu-system > /dev/null || { echo '模拟器没有开起来'; exit 1; }
+          timeout 420 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
           adb shell wm size ${{ matrix.size }}; adb shell wm density ${{ matrix.dpi }}
           for k in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $k 0; done
           adb shell settings put secure immersive_mode_confirmations confirmed
@@ -82,7 +84,7 @@ jobs:
       - name: 上课
         run: adb install out/kada-debug.apk && node apps/android/check.mjs shots '${{ matrix.job }}'
       - if: always()
-        run: adb logcat -d > shots/logcat.txt; tail -5 emulator.log
+        run: timeout 20 adb logcat -d > shots/logcat.txt; tail -30 emulator.log
       - if: always()
         uses: actions/upload-artifact@v5
         with: { name: 'android-${{ matrix.name }}', path: shots }
@@ -152,3 +154,21 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v5
         with: { name: 'ios-${{ matrix.name }}', path: shots }
+
+  # 安装包和截图放在 check-results 分支上，每次都换成最新的一份
+  collect:
+    needs: [android, android-check, ios, ios-check]
+    if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - uses: actions/download-artifact@v5
+        with: { path: all }
+      - run: |
+          npm ci && node apps/collect.mjs all results && du -sh results
+          cd results && git init -qb check-results && git add -A
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "第 ${{ github.run_number }} 次打包和检查的结果（自动生成）"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" check-results
