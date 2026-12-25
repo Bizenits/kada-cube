@@ -113,10 +113,11 @@ export function drawArt(g: Ctx, id: string) {
     (kind === 'whale' ? whale : garden)(g);
   } else if (kind === 'bun') {
     tile(g, '#f2a33a'); g.fillStyle = '#fff1c9';
-    for (const [x, y, a] of [[70, 74, 0.6], [168, 62, -0.5], [120, 126, 0.2], [64, 176, -0.7], [188, 168, 0.8]]) dot(g, x, y, 13, 21, a);
+    // 转四分之一圈，样子不变：楼上转来转去，面包还是一样的面包
+    for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; dot(g, 128 + Math.cos(a) * 82, 128 + Math.sin(a) * 82, 21, 13, a); } dot(g, 128, 128, 16);
   } else if (kind === 'lettuce') {
     tile(g, '#4fae3f'); g.strokeStyle = '#c9f09a'; g.lineWidth = 15; g.lineCap = 'round';
-    for (const y of [70, 128, 186]) { g.beginPath(); g.moveTo(34, y); for (let i = 0; i < 4; i++) g.quadraticCurveTo(57 + i * 47, y + (i % 2 ? 34 : -34), 81 + i * 47, y); g.stroke(); }
+    for (const [r, deep] of [[82, 13], [36, 7]]) { g.beginPath(); for (let i = 0; i <= 96; i++) { const a = i * Math.PI / 48, q = r + deep * Math.cos(a * 8); g.lineTo(128 + Math.cos(a) * q, 128 + Math.sin(a) * q); } g.closePath(); g.stroke(); }
   }
   g.restore();
 }
