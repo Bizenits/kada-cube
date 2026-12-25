@@ -1,5 +1,5 @@
 import { Raycaster, Vector3, WebGLRenderer } from 'three';
-import { Album, SIZE } from './album.ts';
+import { Album, BIG } from './album.ts';
 import { PolyAct } from './polyact.ts';
 
 export const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
@@ -72,8 +72,9 @@ export class Stage {
   /** 把课上的画布借出去拍一张照片，拍完马上画回原来的样子 */
   private lend(draw: (gl: WebGLRenderer) => boolean): boolean {
     if (this.lost || this.gl.getContext().isContextLost()) return false;
-    if (this.w < SIZE || this.h < SIZE) { this.gl.setSize(Math.max(SIZE, this.w), Math.max(SIZE, this.h), false); this.w = this.h = 0; }
-    this.gl.setViewport(0, 0, SIZE, SIZE); let ok = false;
+    const side = BIG / this.gl.getPixelRatio(), least = Math.ceil(side);
+    if (this.w < least || this.h < least) { this.gl.setSize(Math.max(least, this.w), Math.max(least, this.h), false); this.w = this.h = 0; }
+    this.gl.setViewport(0, 0, side, side); let ok = false;
     try { ok = draw(this.gl); } catch { /* 下次再拍 */ }
     if (this.w) this.gl.setViewport(0, 0, this.w, this.h);
     this.drawn = ''; this.frame(0); return ok;

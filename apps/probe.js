@@ -66,11 +66,11 @@
     const f = $('.play footer')?.getBoundingClientRect(); if (f && f.height && f.bottom > H + 1) bad.push('最下面一排看不见');
     const v = $('.view'); if (v && !v.hidden) { const r = v.getBoundingClientRect(); if (r.height < 200) bad.push(`魔方只有 ${Math.round(r.height)} 高`); const s = app().stage, p = act().poly; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const c of p.cells) for (const g of c.faces) for (const q of g.pts) { const e = s.screen(act().scene.world(q)); x0 = Math.min(x0, e.x); x1 = Math.max(x1, e.x); y0 = Math.min(y0, e.y); y1 = Math.max(y1, e.y); } if (x0 < -2 || y0 < -2 || x1 > r.width + 2 || y1 > r.height + 2) bad.push(`魔方画到外面去了 ${[x0, y0, x1, y1].map(Math.round)}`); if (Math.max((x1 - x0) / r.width, (y1 - y0) / r.height) < 0.4) bad.push('魔方太小'); }
     // 参考图和小图：要有东西，而且在正中间。抄错了画面，图就会是空的或者歪在一边
-    for (const c of document.querySelectorAll('.goal:not([hidden]) canvas')) { const why = blank(c); if (why) bad.push(`参考图${why}`); }
+    for (const c of document.querySelectorAll('.goal:not([hidden]) img')) { const why = blank(c); if (why) bad.push(`参考图${why}`); }
     return bad;
   }
   /** 显卡偶尔交白卷，应用会过一会儿再拍。这里最多等 8 秒，还是空的才算错 */
-  async function healed() { const t = Date.now(); for (let c; (c = $('.goal:not([hidden]) canvas')) && blank(c) && Date.now() - t < 8000;) await sleep(100); return Date.now() - t; }
+  async function healed() { const t = Date.now(); for (let c; (c = $('.goal:not([hidden]) img')) && blank(c) && Date.now() - t < 8000;) await sleep(100); return Date.now() - t; }
   /** 模拟器太忙时，画布会被收走，应用一两秒后自己换一块。所以画布空着就等一等，8 秒还是空的才算错；有画面但对不上，马上算错 */
   async function seen() { const t = Date.now(); const gone = () => !c.ink || app().stage.gl.getContext().isContextLost(); let c = picture(); if (!gone()) return c; while (gone() && Date.now() - t < 8000) { await sleep(300); c = picture(); } log({ blankMs: Date.now() - t, state: walk.state() }); return c; }
   /** 课上的魔方现在看不看得见：数一数画布上有东西的点，百分之几 */
@@ -79,7 +79,7 @@
   /** 假装显卡把画布收走，而且不还 */
   walk.steal = () => app().stage.gl.getContext().getExtension('WEBGL_lose_context').loseContext();
   function blank(c) {
-    let d; try { d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; } catch { return '读不出来'; } let n = 0, x = 0, y = 0;
+    const im = c; if (!im.complete || im.naturalWidth !== 260) return '是空的'; c = document.createElement('canvas'); c.width = c.height = 260; let d; try { const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); d = g.getImageData(0, 0, c.width, c.height).data; } catch { return '读不出来'; } let n = 0, x = 0, y = 0;
     for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) { n++; const k = i / 4; x += k % c.width; y += Math.floor(k / c.width); }
     if (n < c.width * c.height * 0.03) return '是空的'; x /= n * c.width; y /= n * c.height; return x < 0.35 || x > 0.65 || y < 0.3 || y > 0.7 ? `歪了 ${x.toFixed(2)} ${y.toFixed(2)}` : '';
   }
@@ -130,7 +130,7 @@
     tell('wait'); asked = ''; job.play = true; walk.did = 0; document.querySelector(`.level [data-lesson="${id}"]`).click(); let page = -1, seen = 0, wrong = '', fine = Date.now();
     for (;;) {
       const p = player(); if (p && p.at !== page) { page = p.at; walk.did = 0; seen = 0; }
-      const pic = $('.goal:not([hidden]) canvas'), off = pic && blank(pic); if (!off) fine = Date.now(); else if (Date.now() - fine > 8000) wrong = `第 ${page + 1} 页参考图${off}`;
+      const pic = $('.goal:not([hidden]) img'), off = pic && blank(pic); if (!off) fine = Date.now(); else if (Date.now() - fine > 8000) wrong = `第 ${page + 1} 页参考图${off}`;
       const n = next(), d = p?.drill; if (n.do === 'end') { tell(n.ok && !wrong ? 'end ok' : `end bad ${wrong || n.why || ''}`); walk.over = true; return; }
       if (d && d.past.length > seen) { seen = d.past.length; const note = $('.note[role=status]')?.textContent ?? ''; if (!p.busy && /做好了|和示范一样/.test(note) !== d.done) wrong = `说的话和魔方不一样：${note}`; }
       const f = q => q.map(v => v.toFixed(0)).join(' '), t = n.do === 'tap' ? `tap ${f(n.at)}` : n.do === 'swipe' ? `swipe ${f(n.way[0])} ${f(n.way[3])} ${seen}` : 'wait';

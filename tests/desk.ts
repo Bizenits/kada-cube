@@ -6,7 +6,7 @@ import type { Stage } from '../src/stage/stage.ts';
 import { App } from '../src/ui/app.ts';
 
 const gradient = { addColorStop() {} };
-const pen = new Proxy({}, { get: (_, k) => (k === 'createRadialGradient' || k === 'createLinearGradient' ? () => gradient : k === 'measureText' ? () => ({ width: 10 }) : () => {}), set: () => true });
+const pen = new Proxy({}, { get: (_, k) => (k === 'createRadialGradient' || k === 'createLinearGradient' ? () => gradient : k === 'getImageData' ? (_x: number, _y: number, w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'measureText' ? () => ({ width: 10 }) : () => {}), set: () => true });
 export const paper = () => ({ getContext: () => pen, width: 256, height: 256 }) as never;
 
 export class Desk {
@@ -25,7 +25,7 @@ export class Desk {
   async animate(_ms: number, draw: (t: number) => void) { draw(1); }
   screen(p: Vector3) { const c = p.clone().project(this.poly.scene.camera); return { x: (c.x + 1) / 2 * this.w, y: (1 - c.y) / 2 * this.h }; }
   frame(ms: number) { this.clock += ms; if (this.poly.poly) this.poly.frame(this.clock, this.space); }
-  photo(id: string, state: readonly number[] | null) { this.photos.push({ id, state }); return {} as HTMLCanvasElement; }
+  photo(id: string, state: readonly number[] | null) { this.photos.push({ id, state }); return 'data:image/png;base64,AAAA'; }
   private fire(type: string, x: number, y: number) { this.canvas.dispatchEvent(Object.assign(new Event(type), { pointerId: 1, clientX: x, clientY: y })); }
   drag(way: { x: number; y: number }[]) { this.fire('pointerdown', way[0].x, way[0].y); for (const p of way.slice(1)) this.fire('pointermove', p.x, p.y); const e = way.at(-1)!; this.fire('pointerup', e.x, e.y); }
   tap(x: number, y: number) { this.drag([{ x, y }]); }

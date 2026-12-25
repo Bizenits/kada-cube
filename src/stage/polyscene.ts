@@ -1,6 +1,6 @@
 import {
-  AmbientLight, BufferAttribute, BufferGeometry, CanvasTexture, Color, DirectionalLight, DoubleSide, Group, Matrix4, Mesh, MeshBasicMaterial,
-  MeshLambertMaterial, PerspectiveCamera, SRGBColorSpace, PlaneGeometry, Quaternion, Scene, SphereGeometry, Vector3,
+  AmbientLight, BufferAttribute, BufferGeometry, Color, DataTexture, DirectionalLight, DoubleSide, Group, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, MeshBasicMaterial,
+  MeshLambertMaterial, PerspectiveCamera, SRGBColorSpace, PlaneGeometry, Quaternion, RGBAFormat, Scene, SphereGeometry, Vector3,
 } from 'three';
 import { add, cross, dot, faceAxes, mulV, norm, scale, type Face, type Poly, type State, type Turn, type V3 } from '../poly/engine.ts';
 import { arcOf, type Arc } from '../poly/arc.ts';
@@ -16,8 +16,11 @@ const vec = (a: V3) => new Vector3(a[0], a[1], a[2]);
 const INK = new Color('#3a2145'), GREY = new Color('#d3cbd9'), CREAM = new Color('#fff3dc');
 interface Pic { group: Group; mat: MeshLambertMaterial; geo: BufferGeometry; colours: Float32Array; greys: Float32Array; tint: Int8Array; arts: Mesh[]; face: Group | null }
 
-/** 平面的小图放在普通内存里，不放显卡：显卡出错时，图还在 */
-export const PLAIN: CanvasRenderingContext2DSettings = { willReadFrequently: true };
+/** 贴图存成普通的像素，不留在画布里：显卡重新开始时，从这里再贴一遍 */
+function skin(data: Uint8Array, size: number, colour: boolean) {
+  const t = new DataTexture(data, size, size, RGBAFormat); if (colour) t.colorSpace = SRGBColorSpace;
+  t.magFilter = LinearFilter; t.minFilter = LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
+}
 
 /** 任何形状的转动魔方。只管摆放，不管浏览器。 */
 export class PolyScene {
@@ -43,10 +46,15 @@ export class PolyScene {
   private floor = -1;
   private mid = 0;
 
-  private textures = new Map<string, CanvasTexture>();
+  private textures = new Map<string, DataTexture>();
   private texture(id: string) {
     let t = this.textures.get(id);
-    if (!t) { const c = this.makeCanvas(256, 256); drawArt(c.getContext('2d', PLAIN) as CanvasRenderingContext2D, id); t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; t.anisotropy = 4; this.textures.set(id, t); }
+    if (!t) {
+      const c = this.makeCanvas(256, 256), g = c.getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D; drawArt(g, id);
+      // 画布从上往下数，贴图从下往上数
+      const from = g.getImageData(0, 0, 256, 256).data, data = new Uint8Array(from.length); let ink = false; for (let y = 0; y < 256; y++) data.set(from.subarray(y * 1024, y * 1024 + 1024), (255 - y) * 1024); for (let i = 3; i < data.length && !ink; i += 4) ink = data[i] > 0;
+      t = skin(data, 256, true); t.anisotropy = 4; if (ink) this.textures.set(id, t);
+    }
     return t;
   }
 
@@ -58,11 +66,8 @@ export class PolyScene {
     this.root.add(this.spin);
     this.spin.add(this.edge, this.arrow, this.targets);
     this.edge.visible = this.arrow.visible = false;
-    const c = makeCanvas(128, 128), g = c.getContext('2d', PLAIN)!;
-    const glow = g.createRadialGradient(64, 64, 6, 64, 64, 64);
-    glow.addColorStop(0, 'rgba(58,33,69,.42)'); glow.addColorStop(1, 'rgba(58,33,69,0)');
-    g.fillStyle = glow; g.fillRect(0, 0, 128, 128);
-    this.shadow = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ map: new CanvasTexture(c), transparent: true, depthWrite: false }));
+    const glow = new Uint8Array(128 * 128 * 4); for (let i = 0; i < 128 * 128; i++) { const far = Math.hypot(i % 128 - 63.5, Math.floor(i / 128) - 63.5); glow.set([58, 33, 69, 107 * Math.min(1, Math.max(0, (64 - far) / 58))], i * 4); }
+    this.shadow = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ map: skin(glow, 128, false), transparent: true, depthWrite: false }));
     this.shadow.rotation.x = -Math.PI / 2;
     this.scene.add(this.shadow);
   }

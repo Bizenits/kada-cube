@@ -67,7 +67,7 @@ export class App {
   private run = 0;
   /** 魔方的小图和课上的魔方是同一套画法。一帧画两张，不让页面卡住 */
   private photos() {
-    const run = ++this.run, list = [...this.el.querySelectorAll<HTMLCanvasElement>('[data-photo]')];
+    const run = ++this.run, list = [...this.el.querySelectorAll<HTMLImageElement>('[data-photo]')];
     const some = () => { if (run !== this.run || !this.stage) return; for (const c of list.splice(0, 2)) { const id = c.dataset.photo!; paste(this.stage, c, () => run === this.run, id, null, null, VIEWS[id]); } if (list.length) requestAnimationFrame(some); };
     // 先让字出来，再慢慢画图：旧平板第一次画立体的东西要等一会儿
     requestAnimationFrame(() => setTimeout(some));

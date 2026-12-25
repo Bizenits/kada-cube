@@ -54,8 +54,7 @@ it.skipIf(!process.env.GLDIR)('导出画面', async () => {
   const step = async (n = 6) => { for (let i = 0; i < n; i++) { app.last = 0; await vi.advanceTimersByTimeAsync(40); app.frame(40); } };
   const phone = W <= 820 && W < H, low = H <= 520, board = () => { const top = low ? 62 : 62 + 52, foot = low ? 56 : 72, h = H - top - foot; return phone ? [W, Math.round(h * 0.46)] : [low ? W / 2 : Math.round(Math.min(W - 340, W * 1.25 / 2.25)), h]; };
   const snap = async (tag: string, tall = 0) => {
-    const [vw, vh] = board(); size(vw, vh); await step(12); const h = tall || H, copy = el.cloneNode(true) as HTMLElement, from = [...el.querySelectorAll('canvas')], view = app.player ? grab(gl, vw, vh) : null;
-    [...copy.querySelectorAll('canvas')].forEach((c, i) => { const src: any = from[i]; let img = ''; try { img = src.toDataURL?.() ?? ''; } catch { /* 空的 */ } const o = document.createElement('img'); o.className = c.className; o.setAttribute('width', '260'); if (img.length > 50) o.setAttribute('src', img); c.replaceWith(o); });
+    const [vw, vh] = board(); size(vw, vh); await step(12); const h = tall || H, copy = el.cloneNode(true) as HTMLElement, view = app.player ? grab(gl, vw, vh) : null;
     const slot = copy.querySelector('.slot'); if (slot && view) slot.innerHTML = `<img style="position:absolute;left:0;top:0;width:${vw}px;height:${vh}px" src="data:image/png;base64,${view.toBuffer('image/png').toString('base64')}">`;
     copy.querySelectorAll('.switch>span').forEach(x => x.classList.add('sw')); copy.querySelectorAll('[hidden]').forEach(x => x.remove()); copy.querySelectorAll('svg').forEach(x => x.setAttribute('xmlns', 'http://www.w3.org/2000/svg'));
     el.replaceWith(copy); const sheet = resolve(flatten(css, W, H), copy);

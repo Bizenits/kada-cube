@@ -1,4 +1,5 @@
 /** 课程表、图鉴、家长页的样子。只负责拼出网页，不管点了以后做什么 */
+import { EMPTY } from './paste.ts';
 import { FAMILIES } from '../gallery/families.ts';
 import { LESSONS, LEVELS } from '../tutorial/levels/index.ts';
 import type { Lesson, Level } from '../tutorial/model.ts';
@@ -6,7 +7,7 @@ import { ICONS, PICS } from './pics.ts';
 import { day, type Store } from './store.ts';
 
 export const TOYS: Readonly<Record<string, string>> = { block: '一整块', tower: '双层塔', pie: '四块饼', burger: '小汉堡', fast3: '三阶', ...Object.fromEntries(FAMILIES.flatMap(f => Object.entries(f.toys ?? {}).map(([n, id]) => [id, n]))) };
-export const photo = (id: string, extra = '') => `<canvas class="photo" data-photo="${id}" width="260" height="260" role="img" aria-label="${TOYS[id] ?? ''}"${extra}></canvas>`;
+export const photo = (id: string, extra = '') => `<img src="${EMPTY}" alt="" draggable="false" class="photo" data-photo="${id}" width="260" height="260" role="img" aria-label="${TOYS[id] ?? ''}"${extra}>`;
 type T = (text: string) => string;
 
 /** 从哪一级开始 */

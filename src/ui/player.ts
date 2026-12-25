@@ -1,7 +1,7 @@
 /** 上课：一页一页往下走。讲解、示范、跟着做、自己做，都在这里 */
 import type { State } from '../poly/engine.ts';
 import { poly } from '../poly/puzzles.ts';
-import { paste } from './paste.ts';
+import { EMPTY, paste } from './paste.ts';
 import type { Stage } from '../stage/stage.ts';
 import type { Focus } from '../stage/polyscene.ts';
 import { Drill } from '../tutorial/drill.ts';
@@ -60,7 +60,7 @@ export class Player {
     const c = course, steps = c.mode === 'lesson' ? STEPS.map((s, i) => (c.slides.some(x => x.step === i) ? `<li data-step="${i}"><button data-jump="${c.slides.findIndex(x => x.step === i)}">${s}</button></li>` : '')).join('') : '';
     this.el.innerHTML = `<header><button class="text back" data-do="close">${ICONS.back}<span>${c.mode === 'free' ? '图鉴' : '课程表'}</span></button><div class="name"><small>${c.kicker}</small><b>${opt.t(c.title)}</b></div><button class="icon" data-do="sound" aria-label="声音" aria-pressed="${opt.sound}">${opt.sound ? ICONS.sound : ICONS.mute}</button></header>
 ${steps ? `<ol class="steps">${steps}</ol>` : ''}
-<div class="board"><div class="view"><div class="slot"></div><div class="goal" hidden><small>做好是这样</small><canvas width="260" height="260"></canvas></div><div class="hand">${HAND}</div><div class="pad"></div><button class="text keys" data-do="keys">${ICONS.keys}<span>用按钮转</span></button></div>
+<div class="board"><div class="view"><div class="slot"></div><div class="goal" hidden><small>做好是这样</small><img src="${EMPTY}" alt="" draggable="false" width="260" height="260"></div><div class="hand">${HAND}</div><div class="pad"></div><button class="text keys" data-do="keys">${ICONS.keys}<span>用按钮转</span></button></div>
 <div class="desk" data-size="${small(c.level) ? 'big' : ''}"><div class="page"></div></div></div>
 <footer><button data-do="prev">${ICONS.back}<span>上一页</span></button><span class="count"></span><button data-do="next" class="main"><span>下一页</span>${ICONS.next}</button></footer>`;
     if (stage) {
@@ -124,7 +124,7 @@ ${steps ? `<ol class="steps">${steps}</ol>` : ''}
     const turn = ++this.pictures, box = this.$('.goal'), target = c && now ? c.target(now) : null; box.hidden = !target || !this.stage;
     if (!target || !this.stage) return;
     this.$('.goal small').textContent = this.puzzle === 'mirror' && c!.focus ? '金色的要这样' : '做好是这样';
-    paste(this.stage, this.$<HTMLCanvasElement>('.goal canvas'), () => turn === this.pictures, this.puzzle, target, c!.focus, this.view(this.puzzle), this.opt.marks);
+    paste(this.stage, this.$<HTMLImageElement>('.goal img'), () => turn === this.pictures, this.puzzle, target, c!.focus, this.view(this.puzzle), this.opt.marks);
   }
   private write(o: { kicker?: string; title: string; text?: string; html?: string }) {
     this.page.innerHTML = `${o.kicker ? `<p class="kicker">${o.kicker}</p>` : ''}<h2>${this.t(o.title)}</h2>${o.text === undefined ? '' : `<p class="say">${this.t(o.text)}</p>`}${o.html ?? ''}`;
@@ -351,8 +351,8 @@ ${setup && setup.length <= 24 ? `<details class="mine"><summary>拿真魔方一�
   private book() {
     const l = this.course.lesson!, p = poly(l.puzzle); this.demo = null; this.drill = null;
     this.set(l.puzzle, p.start, null, 'look'); this.goal(null); this.alone(true);
-    this.write({ kicker: `一共 ${l.demos.length} 条`, title: '公式表', text: '点一张图，看示范，再跟着做。不用一天学完。', html: `<ul class="cards">${l.demos.map((d, i) => `<li><button data-card="${i}"><canvas width="260" height="260" data-demo="${i}"></canvas><b>${d.title}</b></button></li>`).join('')}</ul>` });
-    this.ready(); const run = this.run, list = [...this.el.querySelectorAll<HTMLCanvasElement>('[data-demo]')];
+    this.write({ kicker: `一共 ${l.demos.length} 条`, title: '公式表', text: '点一张图，看示范，再跟着做。不用一天学完。', html: `<ul class="cards">${l.demos.map((d, i) => `<li><button data-card="${i}"><img src="${EMPTY}" alt="" draggable="false" width="260" height="260" data-demo="${i}"><b>${d.title}</b></button></li>`).join('')}</ul>` });
+    this.ready(); const run = this.run, list = [...this.el.querySelectorAll<HTMLImageElement>('[data-demo]')];
     // 图多，一帧画几张，不让页面卡住
     const some = () => { if (run !== this.run || !this.stage) return; for (const c of list.splice(0, 4)) { const d = demoCase(l.puzzle, l.demos[Number(c.dataset.demo)]); paste(this.stage, c, () => run === this.run, l.puzzle, d.start, d.focus, { yaw: 0, pitch: 62 }); } if (list.length) requestAnimationFrame(some); };
     some();
