@@ -18,14 +18,18 @@ export class Stage {
   readonly ray = new Raycaster();
   private anims = new Set<Anim>();
   private clock = 0;
+  private drawn = '';
+  private quiet = 0;
   w = 1; h = 1;
   calm = false;
 
   constructor(readonly canvas: HTMLCanvasElement) {
     this.gl = new WebGLRenderer({ canvas, antialias: true, alpha: true });
     this.gl.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    this.poly.listen(canvas);
+    this.poly.listen(canvas); canvas.addEventListener('webglcontextrestored', () => { this.drawn = ''; });
   }
+  /** 下一帧一定重画 */
+  redraw() { this.drawn = ''; }
   get moving() { return this.anims.size > 0; }
   still() { this.anims.clear(); }
   /** 马上转完正在转的 */
@@ -48,7 +52,10 @@ export class Stage {
     for (const a of [...this.anims]) if (a.step(ms)) this.anims.delete(a);
     if (!this.poly.poly) return;
     this.poly.frame(this.clock, this.space);
-    this.gl.render(this.poly.scene.scene, this.poly.scene.camera);
+    // 没有东西在动，就不用一直画。每四分之一秒还是补画一次，保证看到的和真的一样
+    const s = this.poly.scene, now = [this.w, this.h, s.edits, s.peek.yaw, s.peek.pitch, s.view.yaw, s.view.pitch, s.hop, ...Object.values(this.space)].join();
+    this.quiet += ms; if (ms > 0 && now === this.drawn && this.quiet < 250) return;
+    this.drawn = now; this.quiet = 0; this.gl.render(s.scene, s.camera);
   }
 
   /** 把画布左下角刚画好的一块抄出来 */
@@ -62,7 +69,7 @@ export class Stage {
     const lens = this.lens ??= new PolyScene(this.paper), ratio = this.gl.getPixelRatio(), out = this.paper(PHOTO, PHOTO);
     if (this.w < PHOTO || this.h < PHOTO) { this.gl.setSize(Math.max(PHOTO, this.w), Math.max(PHOTO, this.h), false); this.w = this.h = 0; }
     lens.setPuzzle(p, view, marks); if (state) lens.setState(state); lens.focus(focus); lens.bare(id === 'mirror'); lens.frame(PHOTO, PHOTO);
-    this.gl.setViewport(0, 0, PHOTO, PHOTO); this.gl.render(lens.scene, lens.camera);
+    this.drawn = ''; this.gl.setViewport(0, 0, PHOTO, PHOTO); this.gl.render(lens.scene, lens.camera);
     this.copy(out, PHOTO * ratio);
     if (this.w) this.gl.setViewport(0, 0, this.w, this.h);
     if (this.album.size > 160) this.album.delete(this.album.keys().next().value!);

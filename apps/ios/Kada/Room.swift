@@ -63,9 +63,6 @@ final class Room: UIViewController, WKNavigationDelegate {
 
         load()
     }
-    #if DEBUG
-    override func viewDidAppear(_ animated: Bool) { super.viewDidAppear(animated); Probe.turn(self) }
-    #endif
     private func load() { web.load(URLRequest(url: URL(string: "kada://app/index.html")!)) }
     private func quoted(_ s: String) -> String {
         let d = try? JSONSerialization.data(withJSONObject: [s])

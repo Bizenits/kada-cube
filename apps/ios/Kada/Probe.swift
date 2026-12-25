@@ -11,11 +11,6 @@ enum Probe {
         hands.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
         hands.addUserScript(WKUserScript(source: "window.__walk&&__walk.start(\(env["KADA_JOB"] ?? "{}"))", injectionTime: .atDocumentEnd, forMainFrameOnly: true))
     }
-    /// 横屏检查：模拟器没有命令能转屏幕，让应用自己转
-    static func turn(_ room: UIViewController) {
-        guard env["KADA_TURN"] != nil, #available(iOS 16.0, *) else { return }
-        room.view.window?.windowScene?.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight)) { NSLog("转不过去：\($0)") }
-    }
     static func heard(_ m: [Any], _ web: WKWebView) {
         guard m.count > 2, let what = m[1] as? String, let text = m[2] as? String else { return }
         if what == "log" { let f = docs.appendingPathComponent("log.txt"), d = (text + "\n").data(using: .utf8)!; if let h = try? FileHandle(forWritingTo: f) { h.seekToEndOfFile(); h.write(d); try? h.close() } else { try? d.write(to: f) } }

@@ -149,18 +149,21 @@ export function solveCase(puzzle: string, t: Extract<Task, { kind: 'solve' }>, r
   for (let k = 0; k < 60; k++) {
     let s = p.scramble(rng).state;
     if (from > 0) s = solveTo(p, ch, s, from).state;
+    // 只解一遍：后面要的长短、做好的样子，都从这一遍里拿
+    const all = t.last || t.max || ch[to].top ? solveTo(p, list, s, to + 1).plans : null; let rest = all;
     if (t.last) {
-      const plans = solveTo(p, list, s, to + 1).plans.filter(x => x.chapter === to);
-      if (plans.length < t.last) continue;
-      let u = s; const all = solveTo(p, list, s, to + 1).plans; for (const x of all.slice(0, all.length - t.last)) u = x.end; s = u;
+      if (all!.filter(x => x.chapter === to).length < t.last) continue;
+      const cut = all!.length - t.last; if (cut > 0) s = all![cut - 1].end; rest = all!.slice(-t.last);
     }
     if (goal(s)) continue;
-    const plan = next(p, list, s)!;
-    if (t.song && !plan.acts.some(a => a.song && t.song!.split(' ').includes(a.song))) continue;
-    const size = t.max || t.last ? solveTo(p, list, s, to + 1).moves.length : 0;
-    if (t.max && size > t.max) { if (size < best) { best = size; start = s; } continue; }
+    if (t.song && !next(p, list, s)!.acts.some(a => a.song && t.song!.split(' ').includes(a.song))) continue;
+    if (t.max) { const size = rest!.reduce((n, x) => n + x.moves.length, 0); if (size > t.max) { if (size < best) { best = size; start = s; } continue; } }
     // 拼好以后要看得见：先把整个魔方拿好，让做好的那面朝上
-    const top = ch[to].top; if (top) { const held = ['', 'x2', 'x', "x'", 'z', "z'"].map(w => p.run(s, split(w))).find(u => top(look(p, solveTo(p, list, u, to + 1).state))); if (!held) continue; s = held; }
+    const top = ch[to].top;
+    if (top) {
+      const end = rest!.at(-1)!.end, hold = ['', 'x2', 'x', "x'", 'z', "z'"].find(h => top(look(p, p.run(end, split(h))))) ?? '', u = p.run(s, split(hold));
+      if (hold && k < 20 && !top(look(p, solveTo(p, list, u, to + 1).state))) continue; s = u;
+    }
     start = s; break;
   }
   if (!start) throw new Error(`${puzzle} 出不了题：${t.ask}`);

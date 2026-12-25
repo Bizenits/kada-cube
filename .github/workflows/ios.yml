@@ -56,11 +56,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: 'pro-land', like: 'iPad Pro 13|iPad Air 13', turn: landscape, job: '{"all":["1-1","2-6","4-5"],"speed":8,"pages":true}' }
-          - { name: 'pad-land', like: 'iPad \(|iPad mini', turn: landscape, job: '{"all":["5-2","6-3","8-3"],"speed":8,"pages":true}' }
-          - { name: 'pad-port', like: 'iPad \(|iPad mini', turn: '', job: '{"all":["1-2","3-5","7-2"],"speed":8,"pages":true}' }
-          - { name: 'touch', like: 'iPad \(|iPad mini', touch: '1-1,1-4,3-1,6-3' }
-          - { name: 'phone', like: 'iPhone', turn: '', job: '{"all":["1-2","9-7"],"speed":8,"pages":true}' }
+          - { name: 'pro', like: 'iPad Pro 13|iPad Air 13', job: '{"all":["1-1","2-6","4-5","7-2","9-8"],"speed":8,"pages":true}' }
+          - { name: 'pad', like: 'iPad \(|iPad mini', job: '{"all":["1-2","3-5","5-2","6-3","8-3"],"speed":8,"pages":true}' }
+          - { name: 'phone', like: 'iPhone', job: '{"all":["1-2","9-7"],"speed":8,"pages":true}' }
+          - { name: 'touch', like: 'iPad \(|iPad mini', test: testOneLessonByTouch, touch: '1-4,6-3' }
+          - { name: 'touch-wide', like: 'iPad \(|iPad mini', test: testOneLessonByTouch, touch: '1-1,5-2', wide: 1 }
+          - { name: 'life', like: 'iPad \(|iPad mini', test: testComeBack }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -76,12 +77,12 @@ jobs:
           xcrun simctl install $id apps/ios/sim/Build/Products/Debug-iphonesimulator/Kada.app
       - name: 上课
         if: matrix.job
-        run: node apps/ios/check.mjs $id shots '${{ matrix.job }}' ${{ matrix.turn }}
+        run: node apps/ios/check.mjs $id shots '${{ matrix.job }}'
       - name: 用真的触摸上课
-        if: matrix.touch
+        if: matrix.test
         run: |
           x=$(ls apps/ios/sim/Build/Products/*.xctestrun)
-          TEST_RUNNER_KADA_PROBE=$PWD/apps/probe.js TEST_RUNNER_KADA_LESSONS=${{ matrix.touch }} xcodebuild test-without-building -xctestrun "$x" -destination "id=$id" -resultBundlePath shots/touch.xcresult | grep -vE '^\s+t =' | tail -60; code=${PIPESTATUS[0]}
+          TEST_RUNNER_KADA_PROBE=$PWD/apps/probe.js TEST_RUNNER_KADA_LESSONS='${{ matrix.touch }}' ${{ matrix.wide && 'TEST_RUNNER_KADA_WIDE=1' || '' }} xcodebuild test-without-building -only-testing:KadaTouch/TouchTests/${{ matrix.test }} -xctestrun "$x" -destination "id=$id" -resultBundlePath shots/touch.xcresult | grep -vE '^\s+t =' | tail -60; code=${PIPESTATUS[0]}
           xcrun xcresulttool export attachments --path shots/touch.xcresult --output-path shots/touch || true; rm -rf shots/touch.xcresult; exit $code
       - if: always()
         uses: actions/upload-artifact@v5

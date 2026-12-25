@@ -32,6 +32,9 @@ export class PolyScene {
   view = { yaw: 0, pitch: 20 };
   peek = { yaw: 0, pitch: 0 };
   hop = 0;
+  /** 画面改过几次。没改就不用重画，平板不发热也省电 */
+  edits = 0;
+  private lit = '';
   /** 颜色上再画小图形 */
   marks = false;
   private floor = -1;
@@ -62,6 +65,7 @@ export class PolyScene {
   }
 
   setPuzzle(p: Poly, view: { yaw: number; pitch: number }, marks = false) {
+    this.edits++;
     for (const x of this.pics) { this.spin.remove(x.group); x.geo.dispose(); x.mat.dispose(); }
     this.spin.children.filter(c => c.userData.core).forEach(c => this.spin.remove(c));
     this.poly = p; this.view = view; this.marks = marks; this.peek = { yaw: 0, pitch: 0 };
@@ -100,6 +104,7 @@ export class PolyScene {
   setState(s: State) { this.state = s; this.pose(null, 0); }
   /** 只有这几块有颜色，别的先睡觉 */
   focus(f: Focus | null) {
+    this.edits++;
     const on = f && new Set(f.cells), some = new Set(f?.only?.cells);
     this.pics.forEach((x, i) => {
       const a = x.geo.attributes.color as BufferAttribute, lit = !on || on.has(i);
@@ -108,7 +113,7 @@ export class PolyScene {
     });
   }
   /** 镜面魔方：睡觉的块高高低低，会让人看错。参考图里只留要看的块 */
-  bare(on: boolean) { for (const x of this.pics) x.group.visible = !on || x.group.userData.lit !== false; }
+  bare(on: boolean) { this.edits++; for (const x of this.pics) x.group.visible = !on || x.group.userData.lit !== false; }
   /** 把一张画贴在一面上，头朝上 */
   private sticker(shape: P2[], F: ReturnType<typeof flat>, f: Face, up: number): Mesh {
     const { right, up: top } = faceAxes(f.n.map(Math.round) as V3), pos: number[] = [], nor: number[] = [], uv: number[] = [];
@@ -119,6 +124,7 @@ export class PolyScene {
   }
   /** 主角的脸，和它要去的家 */
   home(actors: readonly { cell: number; slot: number }[], frame = 0) {
+    this.edits++;
     for (const x of this.pics) if (x.face) { x.group.remove(x.face); x.face = null; }
     this.targets.clear();
     const p = this.poly; if (!p) return;
@@ -151,6 +157,7 @@ export class PolyScene {
   private inTurn(t: Turn, i: number) { return t.member[i * this.poly!.n + this.state[i]] === 1; }
   /** 某个转法转到 t（0 到 1，也可以超过 1）的位置 */
   pose(t: Turn | null, k: number) {
+    this.edits++;
     const p = this.poly!, q = new Quaternion(); if (t) q.setFromAxisAngle(vec(t.axis).normalize(), rad(t.angle) * k);
     this.pics.forEach((x, i) => {
       const m = p.group[this.state[i]];
@@ -160,6 +167,7 @@ export class PolyScene {
     this.targets.visible = k === 0;
   }
   glow(t: Turn | null, amount: number) {
+    const now = `${t?.id ?? ''}/${amount.toFixed(3)}`; if (now !== this.lit) { this.lit = now; this.edits++; }
     // 要转的那一层亮着，别的暗一点
     this.pics.forEach((x, i) => { const on = !t || t.whole || this.inTurn(t, i); x.mat.emissive.set(0xffe6a8).multiplyScalar(t && !t.whole && on ? amount * 0.2 : 0); x.mat.color.setScalar(on ? 1 : 0.5); for (const m of x.arts) (m.material as MeshLambertMaterial).color.setScalar(on ? 1 : 0.5); });
     const s = 1 + amount * 0.02; this.targets.scale.setScalar(s);
@@ -171,6 +179,7 @@ export class PolyScene {
   }
   /** 画出要转的方向 */
   aim(t: Turn | null) {
+    this.edits++;
     this.arrow.visible = this.edge.visible = !!t;
     if (!t) return;
     const { at, sweep, front: facing, axis: ax } = this.arc(t), size = this.poly!.spec.radius;
