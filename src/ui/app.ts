@@ -32,7 +32,7 @@ export class App {
   start() {
     this.el.innerHTML = `<header class="bar"><button class="brand" data-go="home">${MARK}<b>咔咔魔方课</b></button><nav><button data-go="home">课程表</button><button data-go="gallery">图鉴</button><button data-go="parent">给家长</button></nav></header><main></main><section class="play" hidden></section>`;
     try { this.stage = this.makeStage(document.createElement('canvas')); this.stage.canvas.setAttribute('aria-label', '魔方，用手指或者鼠标拖着转'); } catch { this.stage = null; }
-    this.settings();
+    this.settings(); this.fit(); addEventListener('resize', () => this.fit()); if (typeof ResizeObserver === 'function') new ResizeObserver(() => this.fit()).observe(document.documentElement);
     this.el.addEventListener('click', e => { const b = (e.target as HTMLElement).closest<HTMLElement>('button'); if (b && this.el.contains(b) && !b.hasAttribute('disabled')) this.click(b); });
     this.el.addEventListener('change', e => { const i = e.target as HTMLInputElement, k = i.dataset.set as 'sound' | undefined; if (k) { this.store.data[k] = i.checked; this.store.save(); this.settings(); } });
     addEventListener('keydown', e => { if (this.player?.key(e)) e.preventDefault(); });
@@ -44,6 +44,8 @@ export class App {
     const loop = (now: number) => { this.frame(Math.min(100, now - (this.last || now))); this.last = now; requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
   }
+  /** 竖着拿，魔方在上，字在下；横着拿，左右各一半 */
+  private fit() { document.documentElement.classList.toggle('tall', innerHeight >= innerWidth); }
   private rest() { this.player?.rest(); this.voice.hush(); this.sound.rest(); this.last = 0; }
   frame(ms: number) { if (this.player && this.stage) { this.player.frame(); this.stage.frame(ms); } }
   private settings() {

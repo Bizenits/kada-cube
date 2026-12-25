@@ -29,3 +29,10 @@ describe('放下再回来', () => {
     r.app.learn(LESSONS.find(l => l.id === '6-14')!); const q = r.player(); q.go(q.course.slides.findIndex((s: any) => s.task?.kind === 'timer')); r.click('[data-do=time]'); expect(q.timer.running).toBe(true); q.rest(); expect(q.timer.running).toBe(false); expect(q.timer.times.length).toBe(0); vi.useRealTimers();
   });
 });
+
+describe('横着拿和竖着拿', () => {
+  it('转过屏幕，排版跟着换', () => {
+    const { app } = open(); void app; const is = () => document.documentElement.classList.contains('tall'), turn = (w: number, h: number) => { vi.stubGlobal('innerWidth', w); vi.stubGlobal('innerHeight', h); dispatchEvent(new Event('resize')); };
+    turn(800, 1280); expect(is()).toBe(true); turn(1280, 800); expect(is()).toBe(false);
+  });
+});

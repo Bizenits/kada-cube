@@ -119,17 +119,16 @@ section[data-kind=book] .board.solo .page{max-width:1000px}
  .stairs{gap:3px;height:180px}.stairs button{height:calc(64px + var(--i)*14px);padding:8px 0 4px}.stairs b{font-size:20px}.stairs span{display:none}
  .family{grid-template-columns:72px 1fr;gap:4px 16px}.with{grid-template-columns:minmax(0,1fr);gap:2px}.with dd{margin-bottom:10px}
 }
-@media(max-aspect-ratio:1/1){
- .board{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,57fr) minmax(0,43fr)}
- .desk{padding:22px 28px}.desk .say{min-height:0}.strip{max-height:none}.board.solo{grid-template-rows:minmax(0,1fr)}
+/* 竖着拿。由网页自己量，不靠系统报：旧的 WebView 转过屏幕以后会报错 */
+ .tall .board{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,57fr) minmax(0,43fr)}
+ .tall .desk{padding:22px 28px}.tall .desk .say{min-height:0}.tall .strip{max-height:none}.tall .board.solo{grid-template-rows:minmax(0,1fr)}
+@media(max-width:600px){
+ .tall .board{grid-template-rows:minmax(0,46fr) minmax(0,54fr)}
+ .tall .desk{padding:16px 16px 20px}.tall .desk .say{margin-top:8px}.tall .strip{margin-top:12px}
+ .tall .play .back span{display:none}.tall .steps{gap:2px;padding-left:8px;padding-right:8px}.tall .steps button{font-size:14px}
+ .tall .goal{width:92px;right:8px;top:8px}
 }
-@media(max-width:600px) and (max-aspect-ratio:1/1){
- .board{grid-template-rows:minmax(0,46fr) minmax(0,54fr)}
- .desk{padding:16px 16px 20px}.desk .say{margin-top:8px}.strip{margin-top:12px}
- .play .back span{display:none}.steps{gap:2px;padding-left:8px;padding-right:8px}.steps button{font-size:14px}
- .goal{width:92px;right:8px;top:8px}
-}
-@media(max-height:520px) and (min-aspect-ratio:1/1){
- .steps{display:none}.board{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}section.play>footer{padding-top:5px;padding-bottom:5px}footer button{min-height:44px}.desk{padding:12px 16px}.desk .say{min-height:0}
+@media(max-height:520px){
+ html:not(.tall) .steps{display:none}html:not(.tall) .board{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}html:not(.tall) section.play>footer{padding-top:5px;padding-bottom:5px}html:not(.tall) footer button{min-height:44px}html:not(.tall) .desk{padding:12px 16px}html:not(.tall) .desk .say{min-height:0}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

@@ -61,6 +61,8 @@ if (job.life) {
   want('退到后台，示范停下，回来还在同一页', (await run('kadaApp.player.demo.playing===false&&kadaApp.player.at===1')));
   sh('settings', 'put', 'system', 'accelerometer_rotation', '0'); const was = await run('innerWidth>innerHeight'); const at = Number(sh('settings', 'get', 'system', 'user_rotation')) || 0;
   sh('settings', 'put', 'system', 'user_rotation', String((at + 1) % 4)); await sleep(2500); snap('life-turned'); want('转过屏幕，还在同一页', (await run('innerWidth>innerHeight')) !== was && (await run('kadaApp.player.at===1')));
+  const rows = () => run(`(()=>{const a=document.querySelector('.board .slot').getBoundingClientRect(),b=document.querySelector('.desk').getBoundingClientRect(),out=[...document.querySelectorAll('.desk button')].filter(x=>x.scrollWidth>x.clientWidth+1).length;return (innerHeight>=innerWidth?b.top>=a.bottom-2:b.left>=a.right-2)&&!out})()`);
+  want('转过屏幕，排版跟着变', await rows());
   sh('settings', 'put', 'system', 'user_rotation', String(at)); await sleep(2000);
   sh('settings', 'put', 'global', 'always_finish_activities', '1'); key('KEYCODE_HOME'); await sleep(2500); sh('am', 'start', '-n', `${APP}/.MainActivity`); await sleep(4000); await join(); want('被系统关掉再回来，还在同一页', await run('kadaApp.player?.at===1')); sh('settings', 'put', 'global', 'always_finish_activities', '0');
   key('KEYCODE_BACK'); await sleep(900); want('返回键回到课程表', (await place()) === 'home'); snap('life-home');
@@ -68,4 +70,5 @@ if (job.life) {
   await run('kada.back()'); key('KEYCODE_BACK'); await sleep(1200); want('课程表里按返回，离开应用', !sh('dumpsys', 'window').match(/mCurrentFocus.*cube\.kada\.app/));
   want('没有联网权限', !/android\.permission\.INTERNET/.test(sh('dumpsys', 'package', APP)));
 }
+for (const l of adb('logcat', '-d', '-s', 'kada:I').toString().split('\n')) if (l.includes('first page')) note({ first: l.split('first page ')[1].trim() });
 socket?.close(); note({ bad }); process.exit(bad ? 1 : 0);

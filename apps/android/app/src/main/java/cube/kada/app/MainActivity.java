@@ -39,6 +39,7 @@ public class MainActivity extends Activity {
     private Speech speech;
     /** 网页画好以前，盖在上面的启动画面 */
     private View cover;
+    private long born;
     private String edges = "";
     /** 正在上课；画面被系统关掉重开时，回到那一页 */
     private volatile boolean held;
@@ -106,9 +107,9 @@ public class MainActivity extends Activity {
         root.addView(cover, new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
         root.postDelayed(this::uncover, 20000);
-        web.loadUrl(HOME);
+        web.loadUrl(HOME); born = android.os.SystemClock.uptimeMillis();
     }
-    private void uncover() { final View c = cover; cover = null; if (c != null) c.animate().alpha(0).setDuration(200).withEndAction(() -> ((FrameLayout) c.getParent()).removeView(c)); }
+    private void uncover() { final View c = cover; cover = null; if (c != null) android.util.Log.i("kada", "first page " + (android.os.SystemClock.uptimeMillis() - born) + " ms"); if (c != null) c.animate().alpha(0).setDuration(200).withEndAction(() -> ((FrameLayout) c.getParent()).removeView(c)); }
     /** 刘海、圆角和系统栏占掉的地方，告诉网页让开 */
     private void fit(WindowInsets in) {
         float d = getResources().getDisplayMetrics().density; int t, r, b, l;
