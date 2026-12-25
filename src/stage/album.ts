@@ -21,7 +21,7 @@ export class Album {
     if (old) return old;
     // 连着几次都是白卷，这块画布多半坏了，换一块新的
     if (this.blanks >= 4) { this.gl?.dispose(); this.gl = null; this.blanks = 0; }
-    if (!this.gl) { this.gl = new WebGLRenderer({ canvas: this.dark(this.px, this.px), antialias: true, alpha: true }); this.gl.setSize(this.px, this.px, false); }
+    if (!this.gl) try { this.gl = new WebGLRenderer({ canvas: this.dark(this.px, this.px), antialias: true, alpha: true }); this.gl.setSize(this.px, this.px, false); } catch { return null; }
     const lens = this.lens ??= new PolyScene(this.paper), out = this.paper(SIZE, SIZE);
     lens.setPuzzle(p, view, marks); if (state) lens.setState(state); lens.focus(focus); lens.bare(id === 'mirror'); lens.frame(SIZE, SIZE);
     this.gl.render(lens.scene, lens.camera);

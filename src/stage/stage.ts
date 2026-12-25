@@ -59,6 +59,7 @@ export class Stage {
     for (const a of [...this.anims]) if (a.step(ms)) this.anims.delete(a);
     if (!this.poly.poly) return;
     this.poly.frame(this.clock, this.space);
+    if (this.lost) return;
     // 没有东西在动，就不用一直画。每四分之一秒还是补画一次，保证看到的和真的一样
     const s = this.poly.scene, now = [this.w, this.h, s.edits, s.peek.yaw, s.peek.pitch, s.view.yaw, s.view.pitch, s.hop, ...Object.values(this.space)].join();
     this.quiet += ms; if (ms > 0 && now === this.drawn && this.quiet < 250) return;
@@ -70,7 +71,8 @@ export class Stage {
 
   /** 显卡把画布收走了，又一直不还：换一块新画布，接着画。上到哪一步不受影响 */
   private revive() {
-    const old = this.canvas, fresh = old.cloneNode(false) as HTMLCanvasElement;
-    old.replaceWith(fresh); this.gl.dispose(); this.canvas = fresh; this.gl = this.start(fresh); this.w = this.h = 0; this.lost = 0; this.revived++;
+    this.lost = 0; // 换不成也没关系，过一会儿再换
+    const old = this.canvas, fresh = old.cloneNode(false) as HTMLCanvasElement; let gl: WebGLRenderer; try { gl = this.start(fresh); } catch { return; }
+    old.replaceWith(fresh); this.gl.dispose(); this.canvas = fresh; this.gl = gl; this.w = this.h = 0; this.revived++;
   }
 }

@@ -42,7 +42,8 @@ export class App {
     if (window.kada) { window.kada.rest = () => this.rest(); window.kada.wake = () => { this.last = 0; }; window.kada.again = () => { const l = lessonById(this.store.data.last ?? ''); if (l && this.place === 'home') this.learn(l, true); }; window.kada.back = () => { if (this.place === 'home') return false; this.show(this.place === 'play' ? this.from : 'home'); return true; }; }
     addEventListener('popstate', () => { if (this.place === 'play') this.show(this.from); });
     this.show('home');
-    const loop = (now: number) => { this.frame(Math.min(100, now - (this.last || now))); this.last = now; requestAnimationFrame(loop); };
+    // 先约好下一帧再画：这一帧就算画坏了，下一帧还会来，画面不会停住
+    const loop = (now: number) => { requestAnimationFrame(loop); const ms = Math.min(100, now - (this.last || now)); this.last = now; try { this.frame(ms); } catch (e) { console.error(e); } };
     requestAnimationFrame(loop);
   }
   /** 竖着拿，魔方在上，字在下；横着拿，左右各一半 */

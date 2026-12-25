@@ -46,3 +46,9 @@ describe('显卡交白卷', () => {
     blank = 99; p.go(p.at - 1); const n = asked; p.go(p.at + 1); expect(asked).toBe(n + 1); r.app.show('home'); vi.advanceTimersByTime(2000); expect(asked).toBe(n + 1); vi.useRealTimers();
   });
 });
+
+it('有一帧画坏了，下一帧照样来', () => {
+  const r = open(); let next: ((n: number) => void) | null = null; vi.stubGlobal('requestAnimationFrame', (f: (n: number) => void) => { next = f; return 1; }); const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
+  r.app.start(); const real = r.app.frame.bind(r.app); let frames = 0; r.app.frame = ((ms: number) => { if (++frames === 2) throw new Error('显卡没了'); real(ms); }) as never;
+  for (let t = 1; t <= 4; t++) { const f = next!; next = null; f(t * 16); expect(next).not.toBeNull(); } expect(frames).toBe(4); expect(quiet).toHaveBeenCalledTimes(1);
+});
