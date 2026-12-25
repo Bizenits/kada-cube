@@ -82,7 +82,7 @@ h1{font-size:clamp(40px,11vmin,84px);line-height:1.05;font-weight:900}
 [data-screen=lesson]:not([data-kind=kid]) .hand{width:clamp(52px,9vmin,80px)}
 [data-screen=lesson]:not([data-kind=kid]) .talk .kada{width:clamp(62px,11vmin,96px)}
 [data-screen=lesson]:not([data-kind=kid]) .talk{max-width:calc(100% - var(--btn) - 44px)}
-[data-screen=lesson]:not([data-kind=kid]) .bubble{white-space:normal;max-width:23em;margin-bottom:14px;padding:10px 16px;font-size:clamp(18px,2.5vmin,23px);line-height:1.45;text-wrap:pretty}
+[data-screen=lesson]:not([data-kind=kid]) .bubble{white-space:normal;min-width:0;flex:0 1 auto;max-width:23em;margin-bottom:14px;padding:10px 16px;font-size:clamp(18px,2.5vmin,23px);line-height:1.45;text-wrap:pretty}
 .talk.quiet .bubble{display:none}
 .title{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 12px;font-size:clamp(19px,2.9vmin,26px);line-height:1.2}
 .title b{font-weight:900;white-space:nowrap}
@@ -105,7 +105,7 @@ h1{font-size:clamp(40px,11vmin,84px);line-height:1.05;font-weight:900}
 /* 选年龄 */
 [data-screen=who],[data-screen=course]{overflow-y:auto;touch-action:pan-y}
 [data-screen=who] .page{padding-top:clamp(20px,9vh,90px);max-width:900px;text-align:center;font-weight:700}
-.ages{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:28px}
+.ages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:28px}
 .ages button{background:var(--cream);border-radius:28px;padding:16px 10px;border-bottom:9px solid var(--ink)}.ages svg{width:min(86%,170px);height:auto;margin:0 auto 6px}.ages b{font-size:clamp(20px,3vmin,28px);font-weight:900;white-space:nowrap}
 .ages button:active{translate:0 4px}
 
@@ -183,7 +183,7 @@ h4{margin:18px 0 4px;font-size:18px}.page details{margin-top:14px}.page summary{
 @media(max-aspect-ratio:1/1){
  .street{grid-template-columns:repeat(2,minmax(0,1fr));width:min(100%,56vh,620px);gap:clamp(12px,2.6vh,34px) clamp(16px,6vw,44px)}
  [data-screen=home]{padding-bottom:calc(var(--b) + var(--btn) + 46px)}
- .ages{grid-template-columns:repeat(2,1fr);max-width:480px;margin-inline:auto}
+ .ages{grid-template-columns:repeat(2,minmax(0,1fr));max-width:480px;margin-inline:auto}
  [data-screen=course] .page{padding-top:calc(var(--btn) + 26px)}
  .wall b{font-size:clamp(20px,5vw,30px)}
  [data-kind=kid] .head{top:calc(var(--t) + 14px + var(--btn) + 22px)}
