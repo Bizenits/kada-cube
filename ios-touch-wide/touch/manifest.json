@@ -1,0 +1,98 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "EB260F46-A34B-4CF2-9662-7A950DF02A9D",
+        "deviceName" : "iPad (A16)",
+        "exportedFileName" : "23980F11-50C6-4DD0-A10E-B027732BE213.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "touch-5-2-end_0_9EB9CB08-7922-445C-BC3A-F10F3F8BCD7F.png",
+        "timestamp" : 1798229243.998
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "EB260F46-A34B-4CF2-9662-7A950DF02A9D",
+        "deviceName" : "iPad (A16)",
+        "exportedFileName" : "E4D10809-BACB-49D9-B057-9851B040AA37.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "touch-5-2-30_0_2870D0A0-0C22-4C31-B177-BF45B1E6430F.png",
+        "timestamp" : 1798229208.452
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "EB260F46-A34B-4CF2-9662-7A950DF02A9D",
+        "deviceName" : "iPad (A16)",
+        "exportedFileName" : "B1BBC4EB-3D7D-4E6F-A355-C3E7234DBCC2.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "touch-5-2-25_0_402FDCB6-A750-4729-AC22-0C2E17982C9F.png",
+        "timestamp" : 1798229174.305
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "EB260F46-A34B-4CF2-9662-7A950DF02A9D",
+        "deviceName" : "iPad (A16)",
+        "exportedFileName" : "F638BB1B-E898-4F58-8225-0C5D6B10B0EE.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "touch-5-2-20_0_11787570-4B11-4C6B-85D5-CE361A408DAB.png",
+        "timestamp" : 1798229135.634
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "EB260F46-A34B-4CF2-9662-7A950DF02A9D",
+        "deviceName" : "iPad (A16)",
+        "exportedFileName" : "252BE71F-FE13-48F9-AA37-9A5DDE902B0D.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "touch-5-2-15_0_3AFE4400-60B8-4CF4-937F-927553A9A6AB.png",
+        "timestamp" : 1798229094.465
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "EB260F46-A34B-4CF2-9662-7A950DF02A9D",
+        "deviceName" : "iPad (A16)",
+        "exportedFileName" : "0566C6DD-7264-4503-BC93-8F50C04B52B0.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "touch-5-2-10_0_72525A2C-46DE-4639-97D4-67C827BCA99F.png",
+        "timestamp" : 1798229059.94
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "EB260F46-A34B-4CF2-9662-7A950DF02A9D",
+        "deviceName" : "iPad (A16)",
+        "exportedFileName" : "80BEA85D-1A18-40C9-920D-CBC9205CBA45.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "touch-5-2-5_0_43A97F24-BBB6-470C-BC5A-8B563CFB71B4.png",
+        "timestamp" : 1798228943.105
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "EB260F46-A34B-4CF2-9662-7A950DF02A9D",
+        "deviceName" : "iPad (A16)",
+        "exportedFileName" : "39697FD0-E453-4D3C-8FA4-8D3656C6315B.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "touch-5-2-0_0_8A918328-7CBE-4469-9C8C-113E78B2AEE9.png",
+        "timestamp" : 1798228868.394
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "EB260F46-A34B-4CF2-9662-7A950DF02A9D",
+        "deviceName" : "iPad (A16)",
+        "exportedFileName" : "91FAE5B6-04ED-4C68-A610-A42B85886653.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "touch-1-1-end_0_50F428B6-A6D6-40C5-AB43-A34CF6B192B0.png",
+        "timestamp" : 1798228817.922
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "EB260F46-A34B-4CF2-9662-7A950DF02A9D",
+        "deviceName" : "iPad (A16)",
+        "exportedFileName" : "0BE7E386-C39C-4BFC-83E1-7121AA582669.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "touch-1-1-0_0_30F28906-F07A-42F1-B620-AC91E2B814DB.png",
+        "timestamp" : 1798228757.062
+      }
+    ],
+    "testIdentifier" : "TouchTests/testOneLessonByTouch()",
+    "testIdentifierURL" : "test://com.apple.xcode/Kada/KadaTouch/TouchTests/testOneLessonByTouch"
+  }
+]

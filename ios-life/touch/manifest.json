@@ -1,0 +1,44 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "EB260F46-A34B-4CF2-9662-7A950DF02A9D",
+        "deviceName" : "iPad (A16)",
+        "exportedFileName" : "58E097E1-A78D-4E5E-BF66-09F4E05F8F6A.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "life-again_0_C52794F6-7F66-4F34-807E-6946A8A75D62.png",
+        "timestamp" : 1798226908.477
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "EB260F46-A34B-4CF2-9662-7A950DF02A9D",
+        "deviceName" : "iPad (A16)",
+        "exportedFileName" : "EFED584E-8DBD-4FC4-9BE1-8617A71E89E4.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "life-wide2_0_6A84AAC4-789F-452D-9E9E-5A50943189D3.png",
+        "timestamp" : 1798226880.119
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "EB260F46-A34B-4CF2-9662-7A950DF02A9D",
+        "deviceName" : "iPad (A16)",
+        "exportedFileName" : "10697AC2-0491-4882-B03A-5CE9DBE22B0F.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "life-wide_0_9A142AF2-AD83-4E92-BED5-B1196ED17AF4.png",
+        "timestamp" : 1798226871.312
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "EB260F46-A34B-4CF2-9662-7A950DF02A9D",
+        "deviceName" : "iPad (A16)",
+        "exportedFileName" : "6D542DE9-A644-4462-BB80-8075D7C344BA.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "life-tall_0_83F3DE36-F22F-419D-91B0-647595CA5B3C.png",
+        "timestamp" : 1798226853.109
+      }
+    ],
+    "testIdentifier" : "TouchTests/testComeBack()",
+    "testIdentifierURL" : "test://com.apple.xcode/Kada/KadaTouch/TouchTests/testComeBack"
+  }
+]

@@ -1,0 +1,24 @@
+{"device":"Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148","size":[402,874],"dpr":3,"voice":true,"shell":"app ios tall"}
+{"hear":{"text":"你好呀，我是咔咔老师。我们一起来玩魔方吧！","ms":4200,"took":15031}}
+{"home":6,"ms":3717}
+{"pics":21,"ms":13230}
+{"id":"1-2","page":0,"kind":"talk","title":"今天学：楼上会转，楼下不动"}
+{"id":"1-2","page":1,"kind":"demo","title":"楼上转，看看楼下"}
+{"id":"1-2","page":2,"kind":"follow","title":"楼上转，看看楼下"}
+{"id":"1-2","page":3,"kind":"task/solve","title":"头和身体不一样。转楼上，让它们一样"}
+{"id":"1-2","page":4,"kind":"ask","title":"转楼上的时候，楼下动了吗？"}
+{"id":"1-2","done":true,"turns":6,"pictures":3,"said":22}
+{"id":"9-7","page":0,"kind":"talk","title":"今天学：五魔方：把三阶放大到十二个面"}
+{"id":"9-7","page":1,"kind":"talk","title":"五魔方：把三阶放大到十二个面"}
+{"id":"9-7","page":2,"kind":"talk","title":"五魔方：把三阶放大到十二个面"}
+{"id":"9-7","page":3,"kind":"demo","title":"顶面的星"}
+{"id":"9-7","page":4,"kind":"follow","title":"顶面的星"}
+{"id":"9-7","page":5,"kind":"demo","title":"星对上颜色"}
+{"id":"9-7","page":6,"kind":"follow","title":"星对上颜色"}
+{"id":"9-7","page":7,"kind":"demo","title":"最后的角"}
+{"id":"9-7","page":8,"kind":"follow","title":"最后的角"}
+{"id":"9-7","page":9,"kind":"task/cases","title":"做好顶面的星"}
+{"id":"9-7","page":10,"kind":"task/cases","title":"最后两个角转身"}
+{"id":"9-7","page":11,"kind":"ask","title":"哪些是三阶就会的？"}
+{"id":"9-7","done":true,"turns":83,"pictures":6,"said":86}
+{"over":true}
