@@ -77,3 +77,9 @@ npm run build
 ## 用到的开源库
 
 [three.js](https://github.com/mrdoob/three.js)（MIT）。所有角色、图案和音效都是这个项目自己画的、合成的。
+
+## 许可证
+
+[GPL-3.0](LICENSE)。Copyright (C) 2026 Bizenits。
+
+你可以随便用、改、分享。改过以后再发给别人，也要用同样的许可证，并把代码公开。

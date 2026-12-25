@@ -1,6 +1,7 @@
 {
   "name": "kada-cube",
   "version": "0.1.0",
+  "license": "GPL-3.0-only",
   "private": true,
   "description": "给孩子的魔方启蒙网页：先教步骤，再自己来",
   "type": "module",
