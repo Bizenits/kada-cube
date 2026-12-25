@@ -82,11 +82,11 @@ jobs:
         if: matrix.test
         run: |
           x=$(ls apps/ios/sim/Build/Products/*.xctestrun)
-          # 模拟器刚开机时很忙，检查工具有时连不上：先等一等，连不上再来一次。课没过不重来
+          # 模拟器刚开机时很忙，检查工具有时连不上：先等一等，连不上或者点不动就再来一次。课没过不重来
           sleep 60; code=1
           for n in 1 2; do
             rm -rf shots/touch.xcresult; set +e; TEST_RUNNER_KADA_PROBE=$PWD/apps/probe.js TEST_RUNNER_KADA_LESSONS='${{ matrix.touch }}' ${{ matrix.wide && 'TEST_RUNNER_KADA_WIDE=1' || '' }} xcodebuild test-without-building -only-testing:KadaTouch/TouchTests/${{ matrix.test }} -xctestrun "$x" -destination "id=$id" -resultBundlePath shots/touch.xcresult | grep -vE '^\s+t =' | tail -60 | tee out.txt; code=${PIPESTATUS[0]}; set -e
-            grep -q 'failed to initialize for UI testing' out.txt || break
+            grep -qE 'failed to initialize for UI testing|Timed out while (synthesizing|evaluating)' out.txt || break
           done
           xcrun xcresulttool export attachments --path shots/touch.xcresult --output-path shots/touch || true; rm -rf shots/touch.xcresult; exit $code
       - if: always()
