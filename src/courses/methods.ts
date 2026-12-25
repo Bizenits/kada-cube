@@ -285,5 +285,6 @@ const make: Record<string, () => Chapter[]> = {
   brick, bead: () => twisty('bead', 'bead'), ivy: () => twisty('ivy', 'leaf'),
   square1, skewb: () => skewb(SKEWB_SONG), megaminx, cube4, pyraminx, burger3, cube2, cube3: () => family('cube3'), mirror: () => family('mirror'),
 };
-export function method(id: string): Chapter[] { let m = cache.get(id); if (!m) { m = make[id](); cache.set(id, m); } return m; }
+/** 没有写解法的魔方（比如五阶）返回空，只能自由转 */
+export function method(id: string): Chapter[] { let m = cache.get(id); if (!m) { m = make[id]?.() ?? []; cache.set(id, m); } return m; }
 export const METHODS = Object.keys(make);

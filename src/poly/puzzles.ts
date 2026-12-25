@@ -3,9 +3,11 @@ import { add, carve, cross, dot, mean, norm, Poly, scale, solid, toCell, type Ce
 /** 白、黄、绿、蓝、红、橙，另加五魔方要用的颜色 */
 const W = '#ffffff', Y = '#ffd21f', Gn = '#2fae4d', Bl = '#2563d9', Rd = '#e5383b', Or = '#ff8a1f';
 const MARK: Record<number, string[]> = { 2: [''], 3: ['', "'"], 4: ['', '2', "'"], 5: ['', '2', "2'", "'"] };
+/** 总是走近的那一边：转 270 度就是反着转 90 度 */
+const short = (a: number) => (a <= -180 ? (a === -180 ? 180 : a + 360) : a);
 /** 顺时针（从外面看）转的一族转法 */
 function turns(id: string, axis: V3, order: number, inside: (c: V3) => boolean, extra: Partial<TurnSpec> = {}): TurnSpec[] {
-  return MARK[order].map((m, i) => ({ id: id + m, axis, angle: -360 / order * (i + 1), in: inside, ...extra }));
+  return MARK[order].map((m, i) => ({ id: id + m, axis, angle: short(-360 / order * (i + 1)), in: inside, ...extra }));
 }
 const whole = (id: string, axis: V3, order: number) => turns(id, axis, order, () => true, { whole: true });
 const visible = (parts: Face[][]) => parts.filter(p => p.some(f => f.color !== null));
@@ -142,7 +144,7 @@ function square1(): Poly {
   for (const [lo, hi] of [[h, 1], [-1, -h]]) for (const f of carve(solid(box1(lo, hi), 9), lines)) { const c = toCell(f); c.kind = f.filter(x => x.color !== null).length === 3 ? 'corner' : 'edge'; cells.push(c); }
   for (const f of slice2(solid(box1(-h, h), 9), cutN)) cells.push(toCell(f, 'middle'));
   const list: TurnSpec[] = [];
-  for (let i = 1; i < 12; i++) list.push({ id: `U${i}`, axis: U, angle: -30 * i, in: c => c[1] > h }, { id: `D${i}`, axis: neg(U), angle: -30 * i, in: c => c[1] < -h });
+  for (let i = 1; i < 12; i++) list.push({ id: `U${i}`, axis: U, angle: short(-30 * i), in: c => c[1] > h }, { id: `D${i}`, axis: neg(U), angle: short(-30 * i), in: c => c[1] < -h });
   list.push({ id: '/', axis: cutN, angle: 180, in: c => dot(c, cutN) > 0, cut: cutN });
   return new Poly({ id: 'square1', cells, colors: [Y, W, Gn, Bl, Or, Rd], radius: 1.75, look: 'place', depth: 12, turns: list, scramble: list.map(t => t.id) });
 }

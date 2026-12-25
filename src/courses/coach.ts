@@ -83,7 +83,9 @@ export class Coach {
     this.state = this.from = this.p.start; this.cases = new Cases(course, unit, rng);
   }
   private get pace() { return PACE[this.course.band as 'b']; }
-  get wins() { return this.unit.wins ?? this.pace.wins; }
+  get wins() { return this.once ? 1 : this.unit.wins ?? this.pace.wins; }
+  /** 热身时只做一次 */
+  once = false;
   private get small() { return this.course.band === 'b'; }
   private at(s: State) { return progress(this.p, this.chapters, s); }
   private further(a: [number, number], b: [number, number]) { return a[0] > b[0] || (a[0] === b[0] && a[1] > b[1]); }
@@ -113,8 +115,24 @@ export class Coach {
   stop() { this.stopped = true; this.accept = false; this.fail?.(new Stopped()); }
   private check() { if (this.stopped) throw new Stopped(); }
 
+  /** 换真魔方时用的一小段：从哪里开始，转哪几下 */
+  lesson(): { state: State; ids: string[]; focus: readonly number[] | null } | null {
+    if (this.unit.id === 'all') return null;
+    const state = this.cases.get('look', 0), plan = next(this.p, this.chapters, state);
+    return plan && { state, ids: plan.moves, focus: this.focus() };
+  }
+  /** 自由玩：没有环节，想转就转。打乱过以后，拼好会庆祝 */
+  async free(s: State, mixed: boolean) {
+    this.stopped = false; this.loose = true; this.phase = 'solo'; this.guided = false; this.line = '';
+    this.host.focus(null); this.begin(s);
+    this.goal = mixed ? x => this.p.solved(x) : () => false;
+    const done = new Promise<void>((ok, no) => { this.finish = ok; this.fail = no; });
+    done.catch(() => {}); this.resume(0);
+    try { await done; await this.host.cheer(true); this.check(); this.goal = () => false; this.from = this.state; this.since = []; this.plan = null; this.resume(0); } catch (e) { if (!(e instanceof Stopped)) throw e; }
+  }
+  private loose = false;
   /** 学到这一步为止的主角有颜色，后面的先变灰 */
-  private focus(): readonly number[] | null {
+  focus(): readonly number[] | null {
     if (this.unit.id === 'all' || this.unit.steps) return null;
     const out: number[] = [];
     for (const c of this.chapters.slice(0, this.unit.to + 1)) { if (!c.mine) return null; out.push(...c.mine); }
@@ -249,7 +267,7 @@ export class Coach {
 
   /** 孩子主动要提示 */
   help() {
-    if (!this.canAct) return;
+    if (!this.canAct || !this.todo()) return;
     this.idle = 0;
     if (!this.guided) this.count();
     this.reveal(2);
@@ -258,7 +276,7 @@ export class Coach {
   private count() { this.todo(); const key = `第${this.plan?.todo[0]?.group ?? '零'}组`; if (key !== this.shownFor) { this.shownFor = key; this.used++; } }
 
   async tick(ms: number): Promise<void> {
-    if (!this.canAct) return;
+    if (!this.canAct || this.loose) return;
     this.idle += ms;
     const [a, b, c] = this.pace.hint;
     if (c && this.idle >= c) {

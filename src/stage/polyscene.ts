@@ -3,6 +3,7 @@ import {
   MeshLambertMaterial, PerspectiveCamera, PlaneGeometry, Quaternion, Scene, SphereGeometry, Vector3,
 } from 'three';
 import { add, cross, dot, mulV, norm, scale, type Face, type Poly, type State, type Turn, type V3 } from '../poly/engine.ts';
+import { arcOf, type Arc } from '../poly/arc.ts';
 import { flat, heart, inset, lift, mark, shift, smile, triangles, type P2 } from '../poly/shape.ts';
 import type { MakeCanvas } from './scene.ts';
 
@@ -134,24 +135,15 @@ export class PolyScene {
     const s = 1 + amount * 0.02; this.targets.scale.setScalar(s);
   }
 
-  /** 这一层在镜头这边的弧线：从哪里转到哪里 */
-  arc(t: Turn): { at: (k: number) => V3; sweep: number; front: boolean } {
-    const p = this.poly!, ax = norm(t.axis);
-    let r = 0, lo = Infinity, hi = -Infinity;
-    if (t.whole) { r = p.spec.radius * 0.86; lo = hi = 0; }
-    else this.pics.forEach((_, i) => { if (!this.inTurn(t, i)) return; for (const f of p.cells[i].faces) if (f.color !== null) for (const q0 of f.pts) { const q = mulV(p.group[this.state[i]], q0), h = dot(q, ax); lo = Math.min(lo, h); hi = Math.max(hi, h); r = Math.max(r, Math.hypot(...add(q, scale(ax, -h)))); } });
-    const eye = this.camera.position.clone().applyQuaternion(this.spin.getWorldQuaternion(new Quaternion()).invert()), e: V3 = [eye.x, eye.y, eye.z];
-    // 轴朝着镜头时，弧线画在正面；侧着时画在侧边
-    const facing = dot(norm(e), ax), h = facing > 0.72 ? hi + p.spec.radius * 0.05 : (lo + hi) / 2 + (hi - lo) * 0.0, R = facing > 0.72 ? r * 0.66 : r * 1.07;
-    let mid = add(e, scale(ax, -dot(e, ax))); mid = Math.hypot(...mid) < 0.3 ? [1, 0, 0] : norm(mid);
-    const side = cross(ax, mid), sweep = Math.sign(t.angle) * Math.min(Math.abs(t.angle), 110) * Math.PI / 180;
-    return { sweep, front: facing > 0.72, at: k => { const a = sweep * (k - 0.5); return add(scale(ax, h), add(scale(mid, R * Math.cos(a)), scale(side, R * Math.sin(a)))); } };
+  arc(t: Turn): Arc {
+    const e = this.camera.position.clone().applyMatrix4(this.spin.matrixWorld.clone().invert());
+    return arcOf(this.poly!, this.state, t, [e.x, e.y, e.z]);
   }
   /** 画出要转的方向 */
   aim(t: Turn | null) {
     this.arrow.visible = this.edge.visible = !!t;
     if (!t) return;
-    const { at, sweep, front: facing } = this.arc(t), ax = norm(t.axis), size = this.poly!.spec.radius;
+    const { at, sweep, front: facing, axis: ax } = this.arc(t), size = this.poly!.spec.radius;
     const strip = (w: number, grow: number) => {
       const pos: number[] = [], out = (k: number): V3 => { const p = at(k), c = scale(ax, dot(p, ax)); return norm(add(p, scale(c, -1))); };
       const wide = (k: number): V3 => (facing ? out(k) : ax), up = (k: number, x: number): V3 => add(at(k), add(scale(wide(k), x), scale(facing ? ax : out(k), grow ? -size * 0.006 : 0)));
@@ -165,17 +157,17 @@ export class PolyScene {
     this.arrow.geometry = strip(size * 0.05, 0); this.edge.geometry = strip(size * 0.05 + size * 0.028, size * 0.028);
   }
 
-  frame(w: number, h: number, space = { top: 0, bottom: 0 }) {
+  frame(w: number, h: number, space = { top: 0, bottom: 0, left: 0, right: 0 }) {
     this.root.rotation.set(rad(this.peek.pitch), rad(this.view.yaw + this.peek.yaw), 0);
     this.root.position.y = this.hop * this.poly!.spec.radius * 0.6;
-    const free = Math.max(0.3, 1 - (space.top + space.bottom) / h), half = rad(this.camera.fov) / 2, r = this.poly!.spec.radius;
-    const dist = r / Math.sin(half) * 1.1 / Math.min(free, w / h * 0.96);
+    const free = Math.max(0.3, 1 - (space.top + space.bottom) / h), wide = Math.max(0.3, 1 - (space.left + space.right) / w), half = rad(this.camera.fov) / 2, r = this.poly!.spec.radius;
+    const dist = r / Math.sin(half) * 1.1 / Math.min(free, w / h * 0.96 * wide);
     const p = rad(this.view.pitch);
     this.camera.aspect = w / h;
     this.camera.position.set(0, Math.sin(p) * dist + this.mid, Math.cos(p) * dist);
     this.camera.lookAt(0, this.mid, 0);
     // 上下都有按钮时，把魔方放到中间空出来的地方
-    this.camera.setViewOffset(w, h, 0, (space.bottom - space.top) / 2, w, h);
+    this.camera.setViewOffset(w, h, (space.right - space.left) / 2, (space.bottom - space.top) / 2, w, h);
     this.camera.updateProjectionMatrix();
     this.shadow.position.y = this.floor; this.shadow.scale.set(r * (2.6 - this.hop), r * (2.6 - this.hop), 1);
     this.scene.updateMatrixWorld(true);

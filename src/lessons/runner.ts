@@ -40,7 +40,7 @@ export class Runner {
   private stopped = false;
   private line: Line | null = null;
 
-  constructor(readonly lesson: Lesson, private host: Host, private rng: Rng = Math.random) {
+  constructor(readonly lesson: Lesson, private host: Host, private rng: Rng = Math.random, readonly wins = SOLO_GOAL) {
     this.state = lesson.puzzle.start;
   }
 
@@ -52,13 +52,13 @@ export class Runner {
       if (phase <= 1) { await this.guidedRounds('follow', words.follow); if (this.host.timeUp()) return 'time'; }
       if (phase <= 2) { await this.guidedRounds('link', words.link); if (this.host.timeUp()) return 'time'; }
       let won = 0, stuck = 0, index = 0;
-      while (won < SOLO_GOAL) {
-        this.host.progress('solo', won, SOLO_GOAL);
+      while (won < this.wins) {
+        this.host.progress('solo', won, this.wins);
         const clean = await this.play('solo', this.lesson.round('solo', index, this.rng), words.solo);
         if (clean) { won++; index++; stuck = 0; } else stuck++;
-        this.host.progress('solo', won, SOLO_GOAL);
-        await this.host.cheer(won === SOLO_GOAL);
-        if (won === SOLO_GOAL) return 'passed';
+        this.host.progress('solo', won, this.wins);
+        await this.host.cheer(won === this.wins);
+        if (won === this.wins) return 'passed';
         if (this.host.timeUp()) return 'time';
         // 连着两次都要帮忙，就回到“跟着做”再练一次
         if (stuck === 2) { stuck = 0; await this.guidedRounds('follow', words.follow, 1); }

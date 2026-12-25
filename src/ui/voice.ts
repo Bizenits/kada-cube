@@ -3,9 +3,11 @@ import type { Line } from '../words/zh.ts';
 /** 说话：只用设备自带的离线中文声音，不把文字发到网上。没有声音时靠字幕和演示。 */
 export class Voice {
   on = true;
+  /** 对小孩子说慢一点 */
+  rate = 0.85;
   private voice: SpeechSynthesisVoice | null = null;
   private turn = 0;
-  onLine: (text: string, talking: boolean) => void = () => {};
+  onLine: (text: string, talking: boolean, quiet: boolean) => void = () => {};
 
   constructor(private synth: SpeechSynthesis | undefined = globalThis.speechSynthesis) {
     this.choose();
@@ -19,19 +21,19 @@ export class Voice {
   get ready() { return this.voice !== null; }
 
   /** 说完才返回；没有声音时，按字数留出看字幕的时间 */
-  say(line: Line): Promise<void> {
+  say(line: Line, quiet = false): Promise<void> {
     const mine = ++this.turn;
-    this.onLine(line.text, true);
-    const guess = 700 + line.text.length * 230;
+    this.onLine(line.text, true, quiet);
+    const guess = Math.min(9000, 700 + line.text.length * 230);
     return new Promise(done => {
       let over = false;
-      const end = () => { if (over) return; over = true; if (mine === this.turn) this.onLine(line.text, false); done(); };
+      const end = () => { if (over) return; over = true; if (mine === this.turn) this.onLine(line.text, false, quiet); done(); };
       setTimeout(end, this.on && this.voice ? guess * 2.2 : guess);
       if (!this.on || !this.voice || !this.synth) return;
       try {
         if (this.synth.speaking || this.synth.pending) this.synth.cancel();
         const u = new SpeechSynthesisUtterance(line.text);
-        u.voice = this.voice; u.lang = this.voice.lang; u.rate = 0.85; u.pitch = 1.15;
+        u.voice = this.voice; u.lang = this.voice.lang; u.rate = this.rate; u.pitch = 1.1;
         u.onend = u.onerror = end;
         this.synth.speak(u);
       } catch { /* 说不出来就只显示字幕 */ }

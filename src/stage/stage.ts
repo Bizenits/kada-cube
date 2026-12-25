@@ -3,39 +3,52 @@ import type { Move, State, Vec } from '../puzzles/cuboid.ts';
 import { facing } from '../puzzles/cuboid.ts';
 import type { Lesson } from '../lessons/lessons.ts';
 import { CubeScene } from './scene.ts';
+import { PolyAct } from './polyact.ts';
 
-const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
+export const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 export interface Taps { turn(id: string | null): void }
 type Swipe = 'left' | 'right' | 'up' | 'down';
 interface Anim { step(ms: number): boolean }
 
 /** 把三维场景接到网页画布上：画出来、动起来、接住孩子的手指 */
 export class Stage {
-  readonly cube = new CubeScene((w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h }));
+  private readonly paper = (w: number, h: number) => Object.assign(document.createElement('canvas'), { width: w, height: h });
+  readonly cube = new CubeScene(this.paper);
+  /** 5 岁以上的魔方 */
+  readonly poly = new PolyAct(this, this.paper);
+  mode: 'kid' | 'poly' = 'kid';
+  /** 上下被按钮占掉的高度 */
+  space = { top: 0, bottom: 0, left: 0, right: 0 };
+  private eased = { top: 0, bottom: 0, left: 0, right: 0 };
   private gl: WebGLRenderer;
-  private ray = new Raycaster();
+  readonly ray = new Raycaster();
   private anims = new Set<Anim>();
   private lesson: Lesson | null = null;
   private glowing: Move | null = null;
   private clock = 0;
   private carry: { move: Move; t: number } | null = null;
-  private w = 1; private h = 1;
+  w = 1; h = 1;
   calm = false;
   taps: Taps = { turn: () => {} };
 
-  constructor(private canvas: HTMLCanvasElement) {
+  constructor(readonly canvas: HTMLCanvasElement) {
     this.gl = new WebGLRenderer({ canvas, antialias: true, alpha: true });
     this.gl.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.listen();
+    this.poly.listen(canvas);
   }
 
+  get moving() { return this.anims.size > 0; }
   load(lesson: Lesson) {
-    this.lesson = lesson; this.glowing = null; this.carry = null; this.anims.clear(); this.cube.hop = 0;
+    this.mode = 'kid'; this.lesson = lesson; this.glowing = null; this.carry = null; this.anims.clear(); this.cube.hop = 0;
     this.cube.setPuzzle(lesson.puzzle, lesson.view);
   }
   show(state: State) { this.carry = null; this.cube.setState(state); }
 
-  private animate(ms: number, draw: (t: number) => void): Promise<void> {
+  still() { this.anims.clear(); }
+  /** 马上转完正在转的 */
+  flush() { for (const a of [...this.anims]) { this.anims.delete(a); a.step(1e6); } }
+  animate(ms: number, draw: (t: number) => void): Promise<void> {
     return new Promise(done => {
       let at = 0;
       this.anims.add({ step: dt => { at += dt; const t = Math.min(1, at / ms); draw(t); if (t === 1) done(); return t === 1; } });
@@ -48,12 +61,12 @@ export class Stage {
     await this.animate(ms, t => this.cube.pose(move, from + (1 - from) * ease(t)));
   }
   /** 轻轻晃一下：这里现在不转 */
-  nope() { void this.animate(320, t => { this.cube.peek.yaw = this.calm ? 0 : Math.sin(t * Math.PI * 4) * 4 * (1 - t); }); }
-  cheer() { return this.animate(this.calm ? 300 : 700, t => { if (!this.calm) this.cube.hop = Math.abs(Math.sin(t * Math.PI * 2)) * 0.22 * (1 - t * 0.5); if (t === 1) this.cube.hop = 0; }); }
+  nope() { const peek = this.mode === 'poly' ? this.poly.scene.peek : this.cube.peek; void this.animate(320, t => { peek.yaw = this.calm ? 0 : Math.sin(t * Math.PI * 4) * 4 * (1 - t); }); }
+  cheer() { const c = this.mode === 'poly' ? this.poly.scene : this.cube; return this.animate(this.calm ? 300 : 700, t => { if (!this.calm) c.hop = Math.abs(Math.sin(t * Math.PI * 2)) * 0.22 * (1 - t * 0.5); if (t === 1) c.hop = 0; }); }
   glow(move: Move | null) { this.glowing = move; if (!move) this.cube.glow(null, 0); }
 
   screen(p: Vector3) {
-    const c = p.clone().project(this.cube.camera);
+    const c = p.clone().project(this.mode === 'poly' ? this.poly.scene.camera : this.cube.camera);
     return { x: (c.x + 1) / 2 * this.w, y: (1 - c.y) / 2 * this.h };
   }
 
@@ -66,6 +79,13 @@ export class Stage {
       this.gl.setSize(this.w, this.h, false);
     }
     for (const a of [...this.anims]) if (a.step(ms)) this.anims.delete(a);
+    if (this.mode === 'poly') {
+      const k = this.calm ? 1 : Math.min(1, ms / 160);
+      for (const e of ['top', 'bottom', 'left', 'right'] as const) this.eased[e] += (this.space[e] - this.eased[e]) * k;
+      this.poly.frame(this.clock, this.eased);
+      this.gl.render(this.poly.scene.scene, this.poly.scene.camera);
+      return;
+    }
     if (this.glowing) this.cube.glow(this.glowing, this.calm ? 0.3 : 0.24 + 0.16 * Math.sin(this.clock / 220));
     this.cube.frame(this.w, this.h);
     this.gl.render(this.cube.scene, this.cube.camera);
@@ -94,7 +114,7 @@ export class Stage {
     let from: { id: number; x: number; y: number; hit: ReturnType<Stage['hit']>; moved: boolean; peek: boolean } | null = null;
     const local = (e: PointerEvent) => { const b = c.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top }; };
     c.addEventListener('pointerdown', e => {
-      if (from || !this.lesson) return;
+      if (from || !this.lesson || this.mode !== 'kid') return;
       const p = local(e);
       from = { id: e.pointerId, ...p, hit: this.hit(p.x, p.y), moved: false, peek: false };
       try { c.setPointerCapture(e.pointerId); } catch { /* 有的设备不支持，不影响 */ }
