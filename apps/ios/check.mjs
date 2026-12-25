@@ -3,10 +3,11 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 const [id, out, job] = process.argv.slice(2), APP = 'cube.kada.app'; mkdirSync(out, { recursive: true });
-const sim = (args, env = {}) => execFileSync('xcrun', ['simctl', ...args], { env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'] }).toString().trim(), sleep = ms => new Promise(r => setTimeout(r, ms));
+const sim = (args, env = {}) => execFileSync('xcrun', ['simctl', ...args], { env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'], timeout: 240000, killSignal: 'SIGKILL' }).toString().trim(), sleep = ms => new Promise(r => setTimeout(r, ms));
 const docs = `${sim(['get_app_container', id, APP, 'data'])}/Documents`; mkdirSync(docs, { recursive: true }); for (const f of readdirSync(docs)) rmSync(`${docs}/${f}`);
 const child = { SIMCTL_CHILD_KADA_PROBE: fileURLToPath(new URL('../probe.js', import.meta.url)), SIMCTL_CHILD_KADA_JOB: job };
-sim(['launch', '--terminate-running-process', id, APP], child);
+// 模拟器偶尔会卡在打开应用这一步，一直不回话。等四分钟，再来，最多三次
+for (let i = 1; ; i++) try { sim(['launch', '--terminate-running-process', id, APP], child); break; } catch (e) { console.log(`第 ${i} 次没打开应用：${String(e.message).slice(0, 200)}`); if (i === 3) throw e; await sleep(20000); }
 let seen = 0, quiet = Date.now(), over = false, bad = 0;
 while (!over && Date.now() - quiet < 180000) {
   const log = existsSync(`${docs}/log.txt`) ? readFileSync(`${docs}/log.txt`, 'utf8').split('\n').filter(Boolean) : [];
