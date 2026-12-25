@@ -81,10 +81,10 @@ jobs:
           sleep 8; adb shell dumpsys webviewupdate | grep -i 'current webview'
       - name: 正式包能装、能打开
         run: |
-          mkdir -p shots; adb install out/kada-try.apk; adb shell am start -W -n cube.kada.app/.MainActivity; sleep 1; adb exec-out screencap -p > shots/release-1.png; sleep 7; adb exec-out screencap -p > shots/release-2.png
+          mkdir -p shots; adb install out/kada-try.apk; timeout 120 adb shell am wait-for-broadcast-idle | tail -1; adb shell am start -W -n cube.kada.app/.MainActivity; sleep 1; adb exec-out screencap -p > shots/release-1.png; sleep 7; adb exec-out screencap -p > shots/release-2.png
           adb logcat -d | grep -E "AndroidRuntime|chromium.*(ERROR|CONSOLE)" | head -20 || true; adb uninstall cube.kada.app
       - name: 上课
-        run: adb install out/kada-debug.apk && node apps/android/check.mjs shots '${{ matrix.job }}'
+        run: adb install out/kada-debug.apk && (timeout 120 adb shell am wait-for-broadcast-idle | tail -1; sleep 15) && node apps/android/check.mjs shots '${{ matrix.job }}'
       - if: always()
         run: timeout 20 adb logcat -d > shots/logcat.txt; tail -30 emulator.log
       - if: always()

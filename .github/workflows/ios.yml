@@ -19,7 +19,7 @@ jobs:
   ios:
     needs: web
     # 苹果的电脑有时排不上，哪一种先轮到就用哪一种
-    strategy: { fail-fast: false, matrix: { mac: [macos-26, macos-15, macos-15-intel, macos-26-intel] } }
+    strategy: { fail-fast: false, matrix: { mac: [macos-26-intel] } }
     runs-on: ${{ matrix.mac }}
     continue-on-error: true
     timeout-minutes: 60
@@ -49,7 +49,7 @@ jobs:
   ios-check:
     needs: ios
     if: "!cancelled()"
-    runs-on: ${{ matrix.mac || 'macos-15' }}
+    runs-on: macos-26-intel
     timeout-minutes: 75
     strategy:
       fail-fast: false
