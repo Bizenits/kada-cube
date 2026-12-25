@@ -65,7 +65,14 @@
     }
     const f = $('.play footer')?.getBoundingClientRect(); if (f && f.height && f.bottom > H + 1) bad.push('最下面一排看不见');
     const v = $('.view'); if (v && !v.hidden) { const r = v.getBoundingClientRect(); if (r.height < 200) bad.push(`魔方只有 ${Math.round(r.height)} 高`); const s = app().stage, p = act().poly; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const c of p.cells) for (const g of c.faces) for (const q of g.pts) { const e = s.screen(act().scene.world(q)); x0 = Math.min(x0, e.x); x1 = Math.max(x1, e.x); y0 = Math.min(y0, e.y); y1 = Math.max(y1, e.y); } if (x0 < -2 || y0 < -2 || x1 > r.width + 2 || y1 > r.height + 2) bad.push(`魔方画到外面去了 ${[x0, y0, x1, y1].map(Math.round)}`); if (Math.max((x1 - x0) / r.width, (y1 - y0) / r.height) < 0.4) bad.push('魔方太小'); }
+    // 参考图和小图：要有东西，而且在正中间。抄错了画面，图就会是空的或者歪在一边
+    for (const c of document.querySelectorAll('.goal:not([hidden]) canvas')) { const why = blank(c); if (why) bad.push(`参考图${why}`); }
     return bad;
+  }
+  function blank(c) {
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0, x = 0, y = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) { n++; const k = i / 4; x += k % c.width; y += Math.floor(k / c.width); }
+    if (n < c.width * c.height * 0.03) return '是空的'; x /= n * c.width; y /= n * c.height; return x < 0.35 || x > 0.65 || y < 0.3 || y > 0.7 ? `歪了 ${x.toFixed(2)} ${y.toFixed(2)}` : '';
   }
 
   // ---- 自己动手 ----
@@ -79,7 +86,7 @@
     let page = -1, idle = 0, pics = 0;
     for (let k = 0; k < 6000; k++) {
       const p = player();
-      if (p && p.at !== page) { page = p.at; walk.did = 0; await frame(); await frame(); const bad = tidy(); log({ id, page, kind: p.now.kind + (p.now.task ? `/${p.now.task.kind}` : ''), title: $('.page h2')?.textContent, bad: bad.length ? bad : undefined }); if (job.each || page === 0) await shot(`${id}-${String(page).padStart(2, '0')}`); }
+      if (p && p.at !== page) { page = p.at; walk.did = 0; await frame(); await frame(); const bad = tidy(); log({ id, page, kind: p.now.kind + (p.now.task ? `/${p.now.task.kind}` : ''), title: $('.page h2')?.textContent, bad: bad.length ? bad : undefined }); if (bad.some(b => b.startsWith('参考图'))) log({ id, page, wrong: bad.join('、') }); if (job.each || page === 0) await shot(`${id}-${String(page).padStart(2, '0')}`); }
       const n = next(); if (n.do === 'end') { if (!n.ok) throw Error(n.why || '没有记下学完了'); break; }
       if (n.do === 'wait') { if (++idle > 900) throw Error(`第 ${page + 1} 页卡住了`); await frame(); continue; } idle = 0;
       const d = p.drill, before = d ? d.past.length : 0, call = p.won, first = n.do === 'swipe' && job.each && before === 0;
@@ -98,7 +105,7 @@
     const st = app().stage, slow = st.animate.bind(st); st.animate = (ms, f) => slow(ms / job.speed, f);
     const say = app().voice.say.bind(app().voice); app().voice.say = (t, q) => { said.push(t); return say(t, q); }; if (job.speed > 2) app().voice.on = app().sound.on = false;
     log({ device: navigator.userAgent, size: [innerWidth, innerHeight], dpr: devicePixelRatio, voice: app().voice.ready, shell: document.documentElement.className });
-    if (job.pages) { await sleep(1500); await shot('home'); for (const g of ['gallery', 'parent']) { $(`[data-go=${g}]`).click(); await sleep(1200); await shot(g); } $('[data-go=home]').click(); }
+    if (job.pages) { await sleep(1500); await shot('home'); for (const g of ['gallery', 'parent']) { $(`[data-go=${g}]`).click(); await sleep(1200); for (const c of document.querySelectorAll('[data-photo]')) { const why = blank(c); if (why) log({ wrong: `${g} 的小图 ${c.dataset.photo} ${why}` }); } await shot(g); } $('[data-go=home]').click(); }
     for (const id of job.all) { try { await lesson(id); } catch (e) { log({ id, wrong: String(e.message || e) }); await shot(`bad-${id}`); } app().show('home'); await frame(); }
   }
   /** 告诉外面现在该做什么、在哪里。安卓从外面读，苹果写进一个文件 */
@@ -114,6 +121,7 @@
     tell('wait'); asked = ''; job.play = true; walk.did = 0; document.querySelector(`.level [data-lesson="${id}"]`).click(); let page = -1, seen = 0, wrong = '';
     for (;;) {
       const p = player(); if (p && p.at !== page) { page = p.at; walk.did = 0; seen = 0; }
+      const pic = $('.goal:not([hidden]) canvas'), off = pic && blank(pic); if (off) wrong = `第 ${page + 1} 页参考图${off}`;
       const n = next(), d = p?.drill; if (n.do === 'end') { tell(n.ok && !wrong ? 'end ok' : `end bad ${wrong || n.why || ''}`); walk.over = true; return; }
       if (d && d.past.length > seen) { seen = d.past.length; const note = $('.note[role=status]')?.textContent ?? ''; if (!p.busy && /做好了|和示范一样/.test(note) !== d.done) wrong = `说的话和魔方不一样：${note}`; }
       const f = q => q.map(v => v.toFixed(0)).join(' '), t = n.do === 'tap' ? `tap ${f(n.at)}` : n.do === 'swipe' ? `swipe ${f(n.way[0])} ${f(n.way[3])} ${seen}` : 'wait';

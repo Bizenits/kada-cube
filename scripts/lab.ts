@@ -36,8 +36,7 @@ export function grab(gl: any, w: number, h: number) {
   const px = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
   const c = createCanvas(w, h), k = c.getContext('2d'), img = k.createImageData(w, h); for (let y = 0; y < h; y++) img.data.set(px.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4); k.putImageData(img, 0, 0); return c;
 }
-/** 实验台的画布不能直接抄，换成读像素。别的都和网页里一样 */
+/** 和网页里一样的舞台 */
 export function lab(W: number, H: number) {
-  const s = screen(W, H), stage = new Stage(s.el); stage.copy = (out: any, px: number) => out.getContext('2d').drawImage(grab(s.gl, px, px), 0, 0, out.width, out.height);
-  return { ...s, stage };
+  const s = screen(W, H); return { ...s, stage: new Stage(s.el) };
 }
