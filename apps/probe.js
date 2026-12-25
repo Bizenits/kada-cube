@@ -101,9 +101,16 @@
     if (job.pages) { await sleep(1500); await shot('home'); for (const g of ['gallery', 'parent']) { $(`[data-go=${g}]`).click(); await sleep(1200); await shot(g); } $('[data-go=home]').click(); }
     for (const id of job.all) { try { await lesson(id); } catch (e) { log({ id, wrong: String(e.message || e) }); await shot(`bad-${id}`); } app().show('home'); await frame(); }
   }
-  /** 只说不做：把下一下写在屏幕角上 */
+  /** 告诉外面现在该做什么、在哪里。安卓从外面读，苹果写进一个文件 */
+  function say(t) { if (walk.sign === t) return; walk.sign = t; try { window.webkit.messageHandlers.kada.postMessage(['probe', 'sign', t]); } catch { /* 安卓从外面读 */ } }
+  /** 打开一课，翻到第 2 页，然后一直报告自己在哪里。life 写 back 就是接着上 */
+  async function life(id) {
+    const go = $('.go'); if (id === 'back') { if (!go) { say('lost'); return; } go.click(); } else { $(`.level [data-lesson="${id}"]`).click(); await frame(); $('[data-do=next]').click(); }
+    for (let n = 0; ; n++) { await sleep(300); const p = player(); say(`here ${p ? `${p.course.lesson?.id} ${p.at}` : 'home'} ${innerWidth} ${innerHeight} ${document.documentElement.classList.contains('tall') ? 'tall' : 'wide'} ${n}`); }
+  }
+  /** 只说不做：告诉外面下一下该做什么 */
   async function watch(id) {
-    const tag = document.createElement('p'); tag.style.cssText = 'position:fixed;left:0;bottom:0;margin:0;font:3px sans-serif;color:#8883;z-index:9;pointer-events:none'; document.body.append(tag); const tell = t => { walk.sign = t; tag.textContent = `@${t}`; };
+    const tell = say;
     tell('wait'); asked = ''; job.play = true; walk.did = 0; document.querySelector(`.level [data-lesson="${id}"]`).click(); let page = -1, seen = 0, wrong = '';
     for (;;) {
       const p = player(); if (p && p.at !== page) { page = p.at; walk.did = 0; seen = 0; }
@@ -113,5 +120,5 @@
       tell(t); await sleep(120);
     }
   }
-  walk.start = async (j = {}) => { job = { speed: 1, ...j }; for (let i = 0; i < 200 && !window.kadaApp; i++) await sleep(50); try { await (j.watch ? watch(j.watch) : all()); } catch (e) { walk.error = String(e.stack || e); log({ wrong: walk.error }); } walk.over = true; log({ over: true }); if (!j.watch) { try { window.webkit.messageHandlers.kada.postMessage(['probe', 'shot', 'over']); } catch { /* 安卓 */ } } };
+  walk.start = async (j = {}) => { job = { speed: 1, ...j }; for (let i = 0; i < 200 && !window.kadaApp; i++) await sleep(50); try { await (j.watch ? watch(j.watch) : j.life ? life(j.life) : all()); } catch (e) { walk.error = String(e.stack || e); log({ wrong: walk.error }); } walk.over = true; log({ over: true }); if (!j.watch) { try { window.webkit.messageHandlers.kada.postMessage(['probe', 'shot', 'over']); } catch { /* 安卓 */ } } };
 })();

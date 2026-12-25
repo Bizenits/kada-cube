@@ -14,6 +14,8 @@ enum Probe {
     static func heard(_ m: [Any], _ web: WKWebView) {
         guard m.count > 2, let what = m[1] as? String, let text = m[2] as? String else { return }
         if what == "log" { let f = docs.appendingPathComponent("log.txt"), d = (text + "\n").data(using: .utf8)!; if let h = try? FileHandle(forWritingTo: f) { h.seekToEndOfFile(); h.write(d); try? h.close() } else { try? d.write(to: f) } }
+        // 每次写一个新的，外面读到的总是完整的一句
+        if what == "sign", let p = env["KADA_SIGN"] { try? text.write(toFile: p, atomically: true, encoding: .utf8) }
         if what == "shot" {
             // 等外面拍好屏幕，再往下走
             try? Data().write(to: docs.appendingPathComponent("want-\(text)"))
