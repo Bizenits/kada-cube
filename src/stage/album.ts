@@ -12,6 +12,9 @@ export class Album {
   private lens: PolyScene | null = null;
   private kept = new Map<string, HTMLCanvasElement>();
   private blanks = 0;
+  /** 拍不成就歇一会儿，歇得一次比一次久。图鉴有二十多张小图，不能一起挤着催显卡 */
+  private rest = 0;
+  private pause = 200;
   /** 洗照片用的那张纸，反复用。iPad 给画布的内存有限，每次都要新的会用光 */
   private page: HTMLCanvasElement | null = null;
   private raw: Uint8Array | null = null;
@@ -24,6 +27,7 @@ export class Album {
   photo(id: string, state: State | null, focus: Focus | null, view: { yaw: number; pitch: number }, marks = false): HTMLCanvasElement | null {
     const p = poly(id), key = [id, state?.join('') ?? '', focus ? `${focus.cells.join()}/${focus.only?.cells.join() ?? ''}/${focus.only?.colour ?? ''}` : '', view.yaw, view.pitch, marks].join('|'), old = this.kept.get(key);
     if (old) return old;
+    if (Date.now() < this.rest) return null;
     // 连着几次都是白卷，这块画布多半坏了，换一块新的
     // 旧的要马上还给显卡，不然越攒越多，连课上那块也会被收走
     if (this.gl && this.blanks >= 4) { this.gl.dispose(); this.gl.forceContextLoss(); this.gl = null; this.blanks = 0; this.notes.rebuilt++; }
@@ -33,9 +37,10 @@ export class Album {
     if (!this.own(draw)) {
       this.blanks++; this.notes.blank++;
       // 自己的画布连着两次拍不成，就借课上那块拍一张
-      if (this.blanks < 2 || !this.lend?.(draw)) { out.width = out.height = 0; return null; }
+      if (this.blanks < 2 || !this.lend?.(draw)) { out.width = out.height = 0; this.rest = Date.now() + this.pause; this.pause = Math.min(3000, this.pause * 1.6); return null; }
       this.notes.borrowed++;
     } else this.blanks = 0;
+    this.pause = 200;
     if (this.kept.size > 80) { const [k, c] = this.kept.entries().next().value!; this.kept.delete(k); c.width = c.height = 0; }
     this.kept.set(key, out);
     return out;
