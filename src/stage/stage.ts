@@ -1,5 +1,5 @@
 import { Raycaster, Vector3, WebGLRenderer } from 'three';
-import { Album } from './album.ts';
+import { Album, SIZE } from './album.ts';
 import { PolyAct } from './polyact.ts';
 
 export const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
@@ -20,13 +20,13 @@ export class Stage {
   w = 1; h = 1;
   calm = false;
 
-  private readonly album: Album;
+  readonly album: Album;
   private lost = 0;
   /** 换过几次画布 */
   revived = 0;
 
   constructor(public canvas: HTMLCanvasElement, dark?: (w: number, h: number) => HTMLCanvasElement) {
-    this.gl = this.start(canvas); this.album = new Album(this.paper, dark);
+    this.gl = this.start(canvas); this.album = new Album(this.paper, dark, draw => this.lend(draw));
   }
   private start(canvas: HTMLCanvasElement) {
     const gl = new WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -68,6 +68,16 @@ export class Stage {
 
   /** 拍一张照片。和课上的魔方用同一套画法，所以一定对得上 */
   photo(...what: Parameters<Album['photo']>) { return this.album.photo(...what); }
+
+  /** 把课上的画布借出去拍一张照片，拍完马上画回原来的样子 */
+  private lend(draw: (gl: WebGLRenderer) => boolean): boolean {
+    if (this.lost || this.gl.getContext().isContextLost()) return false;
+    if (this.w < SIZE || this.h < SIZE) { this.gl.setSize(Math.max(SIZE, this.w), Math.max(SIZE, this.h), false); this.w = this.h = 0; }
+    this.gl.setViewport(0, 0, SIZE, SIZE); let ok = false;
+    try { ok = draw(this.gl); } catch { /* 下次再拍 */ }
+    if (this.w) this.gl.setViewport(0, 0, this.w, this.h);
+    this.drawn = ''; this.frame(0); return ok;
+  }
 
   /** 显卡把画布收走了，又一直不还：换一块新画布，接着画。上到哪一步不受影响 */
   private revive() {

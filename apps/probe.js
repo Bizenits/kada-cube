@@ -73,7 +73,7 @@
   async function healed() { const t = Date.now(); for (let c; (c = $('.goal:not([hidden]) canvas')) && blank(c) && Date.now() - t < 8000;) await sleep(100); return Date.now() - t; }
   /** 课上的魔方现在看不看得见：数一数画布上有东西的点，百分之几 */
   function ink() { const st = app().stage; st.frame(0); const c = document.createElement('canvas'); c.width = 100; c.height = 75; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(st.canvas, 0, 0, 100, 75); const d = g.getImageData(0, 0, 100, 75).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 200) n++; return Math.round(n / 75); }
-  walk.ink = ink; walk.state = () => { const st = app().stage; return { ink: ink(), lost: st.gl.getContext().isContextLost(), revived: st.revived }; };
+  walk.ink = ink; walk.state = () => { const st = app().stage; return { ink: ink(), lost: st.gl.getContext().isContextLost(), revived: st.revived, album: st.album.notes }; };
   /** 假装显卡把画布收走，而且不还 */
   walk.steal = () => app().stage.gl.getContext().getExtension('WEBGL_lose_context').loseContext();
   function blank(c) {
@@ -93,7 +93,7 @@
     let page = -1, idle = 0, pics = 0;
     for (let k = 0; k < 6000; k++) {
       const p = player();
-      if (p && p.at !== page) { page = p.at; walk.did = 0; await frame(); await frame(); const late = await healed(); const bad = tidy(); log({ late: late > 100 ? late : undefined, id, page, kind: p.now.kind + (p.now.task ? `/${p.now.task.kind}` : ''), title: $('.page h2')?.textContent, bad: bad.length ? bad : undefined }); if (bad.some(b => b.startsWith('参考图'))) log({ id, page, wrong: bad.join('、') }); if (job.each || page === 0) await shot(`${id}-${String(page).padStart(2, '0')}`); }
+      if (p && p.at !== page) { page = p.at; walk.did = 0; await frame(); await frame(); const late = await healed(); const bad = tidy(); log({ late: late > 100 ? late : undefined, id, page, kind: p.now.kind + (p.now.task ? `/${p.now.task.kind}` : ''), title: $('.page h2')?.textContent, bad: bad.length ? bad : undefined }); if (bad.some(b => b.startsWith('参考图'))) log({ id, page, wrong: bad.join('、'), state: walk.state() }); if (job.each || page === 0) await shot(`${id}-${String(page).padStart(2, '0')}`); }
       const n = next(); if (n.do === 'end') { if (!n.ok) throw Error(n.why || '没有记下学完了'); break; }
       if (n.do === 'wait') { if (++idle > 900) throw Error(`第 ${page + 1} 页卡住了`); await frame(); continue; } idle = 0;
       const d = p.drill, before = d ? d.past.length : 0, call = p.won, first = n.do === 'swipe' && job.each && before === 0;
@@ -120,7 +120,7 @@
   /** 打开一课，翻到第 2 页，然后一直报告自己在哪里。stay 写 back 就是接着上 */
   async function life(id) {
     const go = $('.go'); if (id === 'back') { if (!go) { say('lost'); return; } go.click(); } else { $(`.level [data-lesson="${id}"]`).click(); await frame(); $('[data-do=next]').click(); }
-    for (let n = 0; ; n++) { await sleep(300); const p = player(); say(`here ${p ? `${p.course.lesson?.id} ${p.at}` : 'home'} ${innerWidth} ${innerHeight} ${document.documentElement.classList.contains('tall') ? 'tall' : 'wide'} ${n} ${p ? JSON.stringify(walk.state()).replace(/[{}"]/g, '') : ''}`); if (n === 6) walk.steal(); }
+    for (let n = 0; ; n++) { await sleep(300); const p = player(); say(`here ${p ? `${p.course.lesson?.id} ${p.at}` : 'home'} ${innerWidth} ${innerHeight} ${document.documentElement.classList.contains('tall') ? 'tall' : 'wide'} ${n} ${p ? JSON.stringify(walk.state()).replace(/[{}"\s]/g, '') : ''}`); if (n === 6) walk.steal(); }
   }
   /** 只说不做：告诉外面下一下该做什么 */
   async function watch(id) {

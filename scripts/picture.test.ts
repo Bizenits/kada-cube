@@ -25,3 +25,10 @@ it.skipIf(!process.env.LEVEL)('画面和参考图一样', () => {
   if (pairs.length) { mkdirSync('.cache', { recursive: true }); const c = createCanvas(520, 260 * Math.min(pairs.length, 6)), g = c.getContext('2d'); pairs.slice(0, 6).forEach((p, i) => p.forEach((q, k) => g.drawImage(q, k * 260, i * 260))); writeFileSync(`.cache/pair${process.env.LEVEL}.png`, c.toBuffer('image/png')); }
   expect(bad).toEqual([]);
 }, 100000);
+it.skipIf(!process.env.LEVEL)('自己的画布坏了，借课上那块拍，拍出来一样，也不弄乱课上的魔方', () => {
+  const { stage } = lab(260, 260), album = stage.album as any, id = 'cube3', dots = (c: any) => c.getContext('2d').getImageData(0, 0, 260, 260).data;
+  const s = poly(id).start, good = dots(stage.photo(id, s, null, VIEWS[id])); album.kept.clear(); album.own = () => false;
+  expect(stage.photo(id, s, null, VIEWS[id])).toBeNull(); const lent = stage.photo(id, s, null, VIEWS[id]); expect(lent).not.toBeNull();
+  const b = dots(lent); let n = 0; for (let i = 0; i < b.length; i += 4) if (Math.abs(b[i] - good[i]) + Math.abs(b[i + 1] - good[i + 1]) + Math.abs(b[i + 2] - good[i + 2]) + Math.abs(b[i + 3] - good[i + 3]) > 60) n++;
+  expect(n).toBeLessThan(40); expect(album.notes.borrowed).toBe(1);
+});
