@@ -1,0 +1,40 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* 应用、测试，和把网页放进应用的那一步 */
+		A00000000000000000000001 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Kada.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A00000000000000000000002 = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = KadaTouch.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A00000000000000000000010 = {isa = PBXFileSystemSynchronizedBuildFileExceptionSet; membershipExceptions = (Info.plist, ); target = A00000000000000000000100; };
+		A00000000000000000000011 = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (A00000000000000000000010, ); path = Kada; sourceTree = "<group>"; };
+		A00000000000000000000012 = {isa = PBXFileSystemSynchronizedRootGroup; path = KadaTouch; sourceTree = "<group>"; };
+		A00000000000000000000020 = {isa = PBXGroup; children = (A00000000000000000000011, A00000000000000000000012, A00000000000000000000021, ); sourceTree = "<group>"; };
+		A00000000000000000000021 = {isa = PBXGroup; children = (A00000000000000000000001, A00000000000000000000002, ); name = Products; sourceTree = "<group>"; };
+		A00000000000000000000030 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A00000000000000000000031 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A00000000000000000000032 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A00000000000000000000033 = {isa = PBXShellScriptBuildPhase; buildActionMask = 2147483647; files = (); inputFileListPaths = (); inputPaths = ("$(SRCROOT)/../../dist/index.html", ); name = "放进网页"; outputFileListPaths = (); outputPaths = ("$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/index.html", ); runOnlyForDeploymentPostprocessing = 0; shellPath = /bin/sh; shellScript = "if [ ! -f \"$SCRIPT_INPUT_FILE_0\" ]; then echo 'error: 没有 dist/index.html，先运行 npm run build'; exit 1; fi\ncp \"$SCRIPT_INPUT_FILE_0\" \"$SCRIPT_OUTPUT_FILE_0\"\nrm -rf \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/voice\"\ncp -R \"$SRCROOT/../../dist/voice\" \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/voice\"\n"; };
+		A00000000000000000000040 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A00000000000000000000041 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A00000000000000000000042 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A00000000000000000000050 = {isa = PBXContainerItemProxy; containerPortal = A00000000000000000000200; proxyType = 1; remoteGlobalIDString = A00000000000000000000100; remoteInfo = Kada; };
+		A00000000000000000000051 = {isa = PBXTargetDependency; target = A00000000000000000000100; targetProxy = A00000000000000000000050; };
+		A00000000000000000000100 = {isa = PBXNativeTarget; buildConfigurationList = A00000000000000000000320; buildPhases = (A00000000000000000000030, A00000000000000000000031, A00000000000000000000032, A00000000000000000000033, ); buildRules = (); dependencies = (); fileSystemSynchronizedGroups = (A00000000000000000000011, ); name = Kada; productName = Kada; productReference = A00000000000000000000001; productType = "com.apple.product-type.application"; };
+		A00000000000000000000101 = {isa = PBXNativeTarget; buildConfigurationList = A00000000000000000000330; buildPhases = (A00000000000000000000040, A00000000000000000000041, A00000000000000000000042, ); buildRules = (); dependencies = (A00000000000000000000051, ); fileSystemSynchronizedGroups = (A00000000000000000000012, ); name = KadaTouch; productName = KadaTouch; productReference = A00000000000000000000002; productType = "com.apple.product-type.bundle.ui-testing"; };
+		A00000000000000000000200 = {isa = PBXProject; attributes = {BuildIndependentTargetsInParallel = 1; LastSwiftUpdateCheck = 1600; LastUpgradeCheck = 1600; TargetAttributes = {A00000000000000000000101 = {TestTargetID = A00000000000000000000100; }; }; }; buildConfigurationList = A00000000000000000000310; developmentRegion = "zh-Hans"; hasScannedForEncodings = 0; knownRegions = ("zh-Hans", Base, ); mainGroup = A00000000000000000000020; minimizedProjectReferenceProxies = 1; preferredProjectObjectVersion = 77; productRefGroup = A00000000000000000000021; projectDirPath = ""; projectRoot = ""; targets = (A00000000000000000000100, A00000000000000000000101, ); };
+		A00000000000000000000311 = {isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO; CLANG_ENABLE_MODULES = YES; DEBUG_INFORMATION_FORMAT = dwarf; ENABLE_TESTABILITY = YES; ENABLE_USER_SCRIPT_SANDBOXING = NO; IPHONEOS_DEPLOYMENT_TARGET = 15.0; ONLY_ACTIVE_ARCH = YES; SDKROOT = iphoneos; SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Debug; };
+		A00000000000000000000312 = {isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO; CLANG_ENABLE_MODULES = YES; DEBUG_INFORMATION_FORMAT = dwarf; ENABLE_USER_SCRIPT_SANDBOXING = NO; IPHONEOS_DEPLOYMENT_TARGET = 15.0; SDKROOT = iphoneos; SWIFT_COMPILATION_MODE = wholemodule; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; VALIDATE_PRODUCT = YES; }; name = Release; };
+		A00000000000000000000310 = {isa = XCConfigurationList; buildConfigurations = (A00000000000000000000311, A00000000000000000000312, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		A00000000000000000000321 = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = Kada/Info.plist; LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", ); MARKETING_VERSION = 1.0; PRODUCT_BUNDLE_IDENTIFIER = cube.kada.app; PRODUCT_NAME = Kada; }; name = Debug; };
+		A00000000000000000000322 = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = Kada/Info.plist; LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", ); MARKETING_VERSION = 1.0; PRODUCT_BUNDLE_IDENTIFIER = cube.kada.app; PRODUCT_NAME = Kada; }; name = Release; };
+		A00000000000000000000320 = {isa = XCConfigurationList; buildConfigurations = (A00000000000000000000321, A00000000000000000000322, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		A00000000000000000000331 = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; GENERATE_INFOPLIST_FILE = YES; MARKETING_VERSION = 1.0; PRODUCT_BUNDLE_IDENTIFIER = cube.kada.touch; PRODUCT_NAME = "$(TARGET_NAME)"; TEST_TARGET_NAME = Kada; }; name = Debug; };
+		A00000000000000000000332 = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; GENERATE_INFOPLIST_FILE = YES; MARKETING_VERSION = 1.0; PRODUCT_BUNDLE_IDENTIFIER = cube.kada.touch; PRODUCT_NAME = "$(TARGET_NAME)"; TEST_TARGET_NAME = Kada; }; name = Release; };
+		A00000000000000000000330 = {isa = XCConfigurationList; buildConfigurations = (A00000000000000000000331, A00000000000000000000332, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+	};
+	rootObject = A00000000000000000000200;
+}

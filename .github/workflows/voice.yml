@@ -1,0 +1,42 @@
+name: 录老师的声音
+# 课文改了，要重新录音时，把分支推到 record-voice。录好的放在 voice-pack 分支
+on: { push: { branches: [record-voice] } }
+permissions: { contents: write }
+concurrency: { group: voice, cancel-in-progress: true }
+jobs:
+  say:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy: { fail-fast: false, matrix: { k: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-python@v6
+        with: { python-version: '3.12' }
+      - run: npm ci && LINES=1 SHOTS=1 npx vitest run scripts/lines.test.ts
+      - run: pip install onnx onnxruntime soundfile numpy addict ordered-set pypinyin-dict "misaki[zh]==0.9.4"
+      - run: |
+          curl -sSfL --retry 5 -o k.tar.bz2 https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-multi-lang-v1_1.tar.bz2
+          mkdir -p .cache/kokoro && tar xjf k.tar.bz2 -C .cache/kokoro --strip-components 1
+      - run: KOKORO=.cache/kokoro TH=4 python scripts/voice.py say ${{ matrix.k }} 12
+      - uses: actions/upload-artifact@v5
+        with: { name: 'wav-${{ matrix.k }}', path: .cache/voice, include-hidden-files: true }
+  pack:
+    needs: say
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-python@v6
+        with: { python-version: '3.12' }
+      - uses: actions/download-artifact@v5
+        with: { pattern: 'wav-*', path: .cache/voice, merge-multiple: true }
+      - run: npm ci && LINES=1 SHOTS=1 npx vitest run scripts/lines.test.ts
+      - run: sudo apt-get install -yq ffmpeg >/dev/null; pip install soundfile; python scripts/voice.py pack
+      - run: |
+          mkdir -p out && cp -r public/voice src/ui/clips.json .cache/lines.json out/ && cd out
+          git init -q -b voice-pack && git config user.name github-actions && git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -A && git commit -qm "录好的声音（自动生成）"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" voice-pack

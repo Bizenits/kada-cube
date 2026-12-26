@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">咔咔魔方课</string>
+    <string name="too_old">这台设备的“Android System WebView”太旧了，画不出立体魔方。\n请在应用商店里更新它，再打开咔咔魔方课。</string>
+</resources>
